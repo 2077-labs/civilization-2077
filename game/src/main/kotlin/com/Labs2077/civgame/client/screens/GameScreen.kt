@@ -31,6 +31,9 @@ import com.labs2077.civilization.core.models.TerrainMap
 import com.labs2077.civilization.core.models.Unit
 import com.labs2077.civilization.engine.createEngine
 import kotlin.math.max
+import kotlin.random.Random
+import com.badlogic.gdx.graphics.g2d.GlyphLayout
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 
 /**
  * Ekran rozgrywki wyświetlający siatkę heksagonalną z losowymi skupiskami terenów,
@@ -57,11 +60,11 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
 
     /** TODO: Domyślnie oczywiście mapa generowana w silniku i jedynie wykorzystywana w ekranie gry */
     private val mapGenerator: MapGenerator = ClusterMapGenerator()
-    private val worldMap: HexagonGrid<Terrain> = mapGenerator.generate(
+    private val worldMap: TerrainMap = mapGenerator.generate(
         config = MapGenerationConfig(MAP_WIDTH, MAP_HEIGHT, MAP_SEED),
         terrains = game.terrainRuleset
     )
-    private val worldTiles = worldMap.toList()
+    private val worldTiles = worldMap.tiles.toList()
     private var activeCityWindow: CityWindow? = null
 
     /** Lista wszystkich przechodnich współrzędnych mapy (używana do rozmieszczania miast). */
@@ -136,7 +139,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
 
     /** Buduje listę [CitySprite] dla wszystkich miast cywilizacji przekazywaną do [WorldRenderer.renderWorldObjects]. */
     private fun citySprites(): List<CitySprite> = civilizations.flatMap { civ ->
-        civ.cities.map { CitySprite(civ.id, it.level.level, it.position) }
+        civ.cities.map { CitySprite(it) }
     }
 
     /** Buduje listę [UnitSprite] w bieżących pozycjach świata dla wszystkich żywych jednostek cywilizacji. */
