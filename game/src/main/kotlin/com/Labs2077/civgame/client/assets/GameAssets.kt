@@ -138,6 +138,18 @@ class GameAssets : Disposable, AssetProvider {
         return common.findRegion("icon_$id") ?: missing
     }
 
+    override fun buildingIcon(id: String): TextureRegion {
+        return common.findRegion("icon_building_$id") ?: missing
+    }
+
+    override fun resourceIcon(id: String): TextureRegion {
+        return common.findRegion("icon_resource_$id") ?: missing
+    }
+
+    override fun uiIcon(id: String): TextureRegion {
+        return common.findRegion("icon_ui_$id") ?: missing
+    }
+
     override fun sound(sound: SfxId): Sound {
         return am.get(sound.path, Sound::class.java)
     }

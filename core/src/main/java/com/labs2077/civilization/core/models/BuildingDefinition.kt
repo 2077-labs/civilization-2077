@@ -30,3 +30,27 @@ data class BuildingDefinition(
         }
     }
 }
+
+/**
+ * Zwraca identyfikatory brakujących budynków w mieście wymaganych do odblokowania danej pozycji
+ * lub `null`, jeśli wszystkie wymagania są spełnione.
+ */
+fun Set<BuildingDefinitionId>.cityMissingBuildings(
+    city: City,
+): Set<BuildingDefinitionId>? {
+    val missing = this - city.getBuildingTypes()
+    if (missing.isEmpty()) return null
+    return missing
+}
+
+/**
+ * Zwraca nazwy brakujących budynków w mieście wymaganych do odblokowania danej pozycji
+ * lub `null`, jeśli wszystkie wymagania są spełnione.
+ */
+fun Set<BuildingDefinitionId>.cityMissingBuildingNames(
+    city: City,
+    buildingRuleset: BuildingRuleset,
+): List<String>? {
+    val missing = this.cityMissingBuildings(city) ?: return null
+    return missing.map { id -> buildingRuleset.definitions[id]?.displayName ?: id.value }
+}
