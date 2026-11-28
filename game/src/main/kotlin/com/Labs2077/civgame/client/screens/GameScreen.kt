@@ -1,3 +1,4 @@
+
 package com.Labs2077.civgame.client.screens
 
 import com.Labs2077.civgame.CivGame
@@ -18,6 +19,8 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.labs2077.civilization.client.Client
+import com.labs2077.civilization.core.api.commands.MoveUnitCommand
+import com.labs2077.civilization.core.common.Result
 import com.labs2077.civilization.core.map_generation.ClusterMapGenerator
 import com.labs2077.civilization.core.map_generation.MapGenerationConfig
 import com.labs2077.civilization.core.map_generation.MapGenerator
@@ -29,6 +32,7 @@ import com.labs2077.civilization.core.models.HexagonGrid
 import com.labs2077.civilization.core.models.Terrain
 import com.labs2077.civilization.core.models.TerrainMap
 import com.labs2077.civilization.core.models.Unit
+import com.labs2077.civilization.core.models.UnitDefinitionId
 import com.labs2077.civilization.engine.createEngine
 import kotlin.math.max
 import kotlin.random.Random
@@ -98,6 +102,51 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             )
             civilization.add(city)
         }
+
+    private val units: List<Unit> = run {
+        val scoutDefinition = requireNotNull(
+            game.unitRuleset.definitions[UnitDefinitionId("scout")]
+        ) {
+            "Brak definicji Zwiadowcy w rulesecie"
+        }
+
+        val cityPositions = civilizations
+            .flatMap { it.cities }
+            .map { it.position }
+            .toSet()
+
+        val availablePositions = passableList.filterNot { it in cityPositions }
+
+        check(availablePositions.size >= civilizations.size) {
+            "Za mało wolnych pól na rozmieszczenie jednostek początkowych"
+        }
+
+        civilizations.mapIndexed { index, civilization ->
+            val positionIndex = index * (availablePositions.size - 1) /
+                    max(1, civilizations.size - 1)
+
+            Unit(
+                definition = scoutDefinition,
+                civilization = civilization,
+                position = availablePositions[positionIndex]
+            ).also(civilization::add)
+        }
+    }
+
+    private val gameState = GameState(
+        map = worldMap,
+        players = civilizations.map { it.player },
+        civilizations = civilizations
+    )
+
+    private val engine = createEngine(gameState)
+
+    private val clients = civilizations.map { civilization ->
+        Client(
+            player = civilization.player,
+            engine = engine
+        )
+    }
 
     // TODO: docelowo ziarno pochodzi z ustawień nowej gry lub wczytanego zapisu
     private var mapSeed = 2077L
@@ -252,10 +301,11 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
 
         // Jeśli na polu stoi jednostka i nie była jeszcze wybrana, zaznaczamy ją.
         // Drugie kliknięcie w kafelek miasta (lub kliknięcie pustego miasta) otwiera okno miasta.
-        if (unitOnTile != null && unitOnTile != selectedUnit) {
-            selectedUnit = unitOnTile
-            // Aktualizujemy informację wyświetlaną na ekranie.
-            refreshHud()
+        if (unitOnTile != null) {
+            if (unitOnTile != selectedUnit) {
+                selectedUnit = unitOnTile
+                refreshHud()
+            }
             return
         }
 
@@ -264,11 +314,40 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             return
         }
 
-        // Aktualizujemy informację wyświetlaną na ekranie.
-        selectedUnit = null
-        selectionLabel.setText(
-            "Brak jednostki na tym polu (${hexCoordinate.q}, ${hexCoordinate.r})"
-        )
+        val unit = selectedUnit
+
+        if (unit == null || !unit.isAlive) {
+            selectedUnit = null
+            selectionLabel.setText(
+                "Brak jednostki na tym polu (${hexCoordinate.q}, ${hexCoordinate.r})"
+            )
+            return
+        }
+
+        val client = clients.firstOrNull {
+            it.player.id == unit.civilization.player.id
+        }
+
+        if (client == null) {
+            selectionLabel.setText("Nie znaleziono klienta dla jednostki")
+            return
+        }
+
+        when (val result = client.dispatch(
+            MoveUnitCommand(unit.id, hexCoordinate)
+        )) {
+            is Result.Success<*> -> {
+                refreshHud()
+            }
+
+            is Result.Error<*> -> {
+                selectionLabel.setText(result.error.message)
+            }
+
+            else -> {
+                selectionLabel.setText("Nieznany wynik polecenia")
+            }
+        }
     }
 
     /** Otwiera modalne okno zarządzania wybranym miastem nad mapą. */
@@ -283,7 +362,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
                 player = city.civilization.player,
                 engine = createEngine(
                     GameState(
-                        map = TerrainMap(tiles = worldMap),
+                        map = TerrainMap(tiles = worldMap.tiles),
                         players = civilizations.map { it.player },
                         civilizations = civilizations
                     )
@@ -313,7 +392,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
          * najpierw kafelki terenu, a następnie obiekty świata (miasta, dekoracje i jednostki)
          * scalane w jednym przebiegu z sortowaniem po osi Y.
          */
-        worldRenderer.renderTiles(tiles = worldMap, camera = worldCamera, hexSize = hexSize)
+        worldRenderer.renderTiles(tiles = worldTiles, camera = worldCamera, hexSize = hexSize)
         worldRenderer.renderWorldObjects(
             cities = citySprites(),
             decorations = decorationSprites,
