@@ -29,6 +29,11 @@ import kotlin.math.max
 import kotlin.random.Random
 import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
+import com.labs2077.civilization.client.Client
+import com.labs2077.civilization.core.api.commands.MoveUnitCommand
+import com.labs2077.civilization.core.models.GameState
+import com.labs2077.civilization.engine.createEngine
+import com.labs2077.civilization.core.common.Result
 
 /**
  * Stan pomocniczy jednostki spacerującej po mapie demonstracyjnej (wyłącznie na potrzeby demo, bez silnika).
@@ -141,7 +146,48 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
     private val citySprites = civilizations.flatMap { civ ->
         civ.cities.map { CitySprite(it) }
     }
+    private val units: List<Unit> = run {
+        val scoutDefinition = requireNotNull(
+            game.unitRuleset.definitions[UnitDefinitionId("scout")]
+        ) {
+            "Brak definicji Zwiadowcy w rulesecie"
+        }
 
+        val cityPositions = civilizations
+            .flatMap { it.cities }
+            .map { it.position }
+            .toSet()
+
+        val availablePostitions = passableList.filterNot { it in cityPositions }
+
+        check(availablePostitions.size >= civilizations.size) {
+            "Za mało wolnych pól na rozmieszczenie jednostek początkowych"
+        }
+        civilizations.mapIndexed { index, civilization ->
+            val positionIndex = index * (availablePostitions.size - 1)/
+                    max(1,civilizations.size - 1)
+
+            Unit(
+                definition = scoutDefinition,
+                civilization = civilization,
+                position = availablePostitions[positionIndex]
+            ).also(civilization::add)
+        }
+    }
+
+    private val gameState = GameState(
+        map = worldMap,
+        players = civilizations.map { it.player },
+        civilizations = civilizations
+    )
+    private val engine = createEngine(gameState)
+
+    private val clients = civilizations.map { civilization ->
+        Client(
+            player = civilization.player,
+            engine = engine
+        )
+        }
     /** Jednostki demonstracyjne rozdzielone cyklicznie pomiędzy cywilizacje i mobilne typy z rulesetu. */
     private val walkers: List<Walker> = run {
         val rng = Random(MAP_SEED + 1)
@@ -257,21 +303,16 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
      * Buduje listę [UnitSprite] w bieżących pozycjach świata na podstawie interpolacji
      * między środkami sąsiednich kafelków (docelowo pozycję powinna dostarczyć warstwa animacji ruchu silnika).
      */
-    private fun unitSprites(): List<UnitSprite> = walkers.map { w ->
-        val from = w.path.getOrNull(w.step) ?: w.tile
-        val to = w.path.getOrNull(w.step + 1) ?: from
-        HexLayout.axialToWorld(from, hexSize, tmpA)
-        HexLayout.axialToWorld(to, hexSize, tmpB)
-        val dx = tmpB.x - tmpA.x
-        // Obracamy sprite w stronę ruchu, a przy ruchu pionowym zachowujemy ostatni zwrot.
-        if (dx > 0.01f) w.flipX = false else if (dx < -0.01f) w.flipX = true
+    private fun unitSprites(): List<UnitSprite> = units.map { unit ->
+        HexLayout.axialToWorld(unit.position, hexSize, tmpA)
+
         UnitSprite(
-            civilizationId = w.civilizationId,
-            unitTypeId = w.unitTypeId,
-            x = tmpA.x + dx * w.t,
-            y = tmpA.y + (tmpB.y - tmpA.y) * w.t,
-            moving = w.isMoving,
-            flipX = w.flipX
+            civilizationId = unit.civilization.id,
+            unitTypeId = unit.definition.id,
+            x = tmpA.x,
+            y = tmpA.y,
+            moving = false,
+            flipX = false
         )
     }
 
@@ -359,34 +400,57 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
      * następnie znajduje najbliższy heks i sprawdza obecność jednostki.
      */
     private fun selectUnitAt(screenX: Int, screenY: Int) {
-
-        // Zamieniamy współrzędne ekranu na współrzędne świata gry.
         val worldPosition = worldCamera.unproject(
-            Vector3(
-                screenX.toFloat(), screenY.toFloat(), 0f
-            )
+            Vector3(screenX.toFloat(), screenY.toFloat(), 0f)
         )
-
-        // Zamieniamy pozycję świata na współrzędne heksagonu.
         val hexCoordinate = worldRenderer.worldToAxial(
             worldPosition.x, worldPosition.y, hexSize
         )
 
-        // Sprawdzamy, czy na wskazanym heksie znajduje się jednostka.
-        selectedUnit = civilizations.flatMap { it.units }
-            .firstOrNull {
-                it.position == hexCoordinate
+        val clickedUnit = civilizations.flatMap { it.units }
+            .firstOrNull { it.position == hexCoordinate }
+
+        if (clickedUnit != null) {
+            selectedUnit = clickedUnit
+            selectionLabel.setText(
+                "Wybrano jednostke ${clickedUnit.id} (gracz ${clickedUnit.civilization.id})"
+            )
+            return
+        }
+
+        val unit = selectedUnit
+
+        if (unit == null) {
+            selectionLabel.setText(
+                "Brak jednostki na tym polu (${hexCoordinate.q}, ${hexCoordinate.r})"
+            )
+            return
+        }
+
+        val client = clients.firstOrNull {
+            it.player.id == unit.civilization.player.id
+        }
+
+        if (client == null) {
+            selectionLabel.setText("Nie znaleziono klienta dla jednostki")
+            return
+        }
+
+        when (val result = client.dispatch(
+            MoveUnitCommand(unit.id, hexCoordinate)
+        )) {
+            is Result.Success<*> -> {
+                selectionLabel.setText("Jednostka przesunięta")
             }
 
-        // Aktualizujemy informację wyświetlaną na ekranie.
-        val unit = selectedUnit
-        selectionLabel.setText(
-            if (unit != null) {
-                "Wybrano jednostke ${unit.id} (gracz ${unit.civilization.id})"
-            } else {
-                "Brak jednostki na tym polu (${hexCoordinate.q}, ${hexCoordinate.r})"
+            is Result.Error<*> -> {
+                selectionLabel.setText(result.error.message)
             }
-        )
+
+            else -> {
+                selectionLabel.setText("Nieznany wynik polecenia")
+            }
+        }
     }
 
     override fun drawBackground(delta: Float) {
