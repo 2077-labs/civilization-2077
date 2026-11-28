@@ -14,6 +14,9 @@ import com.labs2077.civilization.core.models.UnitDefinitionId
 interface AssetProvider {
 
     fun icon(id: String): TextureRegion
+    fun buildingIcon(id: String): TextureRegion
+    fun resourceIcon(id: String): TextureRegion
+    fun uiIcon(id: String): TextureRegion
     fun sound(sound: SfxId): Sound
     val uiFont: BitmapFont
 
