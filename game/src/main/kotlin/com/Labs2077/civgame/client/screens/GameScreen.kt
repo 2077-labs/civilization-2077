@@ -256,7 +256,8 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         if (width == 0 || height == 0) return
         // Dopasowujemy wysokość widoku kamery świata do proporcji okna, utrzymując stałą szerokość logiczną.
         worldCamera.viewportWidth = 40f
-        worldCamera.viewportHeight = worldCamera.viewportWidth * height.toFloat() / width.toFloat()
+        worldCamera.viewportHeight = worldCamera.viewportWidth *
+                stage.viewport.worldHeight / stage.viewport.worldWidth
         worldCamera.update()
     }
 
@@ -282,10 +283,16 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
      */
     private fun handleMapTap(screenX: Int, screenY: Int) {
         // Zamieniamy współrzędne ekranu na współrzędne świata gry.
+        val screenPosition = Vector3(
+            screenX.toFloat(), screenY.toFloat(), 0f
+        )
+
         val worldPosition = worldCamera.unproject(
-            Vector3(
-                screenX.toFloat(), screenY.toFloat(), 0f
-            )
+            screenPosition,
+            stage.viewport.screenX.toFloat(),
+            stage.viewport.screenY.toFloat(),
+            stage.viewport.screenWidth.toFloat(),
+            stage.viewport.screenHeight.toFloat()
         )
 
         // Zamieniamy pozycję świata na współrzędne heksagonu.
