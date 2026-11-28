@@ -10,78 +10,40 @@ import com.Labs2077.civgame.client.rendering.UnitSprite
 import com.Labs2077.civgame.client.rendering.WorldRenderer
 import com.Labs2077.civgame.client.rendering.camera.GameCamera
 import com.Labs2077.civgame.client.ui.UiScreen
+import com.Labs2077.civgame.client.ui.city.CityWindow
+import com.Labs2077.civgame.client.ui.city.CityWindowModel
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
+import com.labs2077.civilization.client.Client
 import com.labs2077.civilization.core.map_generation.ClusterMapGenerator
 import com.labs2077.civilization.core.map_generation.MapGenerationConfig
 import com.labs2077.civilization.core.map_generation.MapGenerator
 import com.labs2077.civilization.core.models.City
 import com.labs2077.civilization.core.models.Civilization
-import com.labs2077.civilization.core.models.CivilizationId
+import com.labs2077.civilization.core.models.GameState
 import com.labs2077.civilization.core.models.Hexagon
 import com.labs2077.civilization.core.models.HexagonGrid
 import com.labs2077.civilization.core.models.Terrain
+import com.labs2077.civilization.core.models.TerrainMap
 import com.labs2077.civilization.core.models.Unit
-import com.labs2077.civilization.core.models.UnitDefinitionId
+import com.labs2077.civilization.engine.createEngine
 import kotlin.math.max
-import kotlin.random.Random
 
 /**
- * Stan pomocniczy jednostki spacerującej po mapie demonstracyjnej (wyłącznie na potrzeby demo, bez silnika).
- *
- * Przechowuje aktualną ścieżkę po siatce heksagonalnej oraz postęp interpolacji między kafelkami,
- * co pozwala przetestować animację ruchu oraz sortowanie głębokości względem dekoracji.
- *
- * @property civilizationId identyfikator cywilizacji.
- * @property unitTypeId identyfikator definicji jednostki z [CivGame.unitRuleset].
- * @property rng niezależny generator losowy dla tej jednostki (wybór celu i czasu postoju).
- */
-private class Walker(
-    val civilizationId: CivilizationId,
-    val unitTypeId: UnitDefinitionId,
-    start: Hexagon,
-    val rng: Random
-) {
-    var tile: Hexagon = start
-    var path: List<Hexagon> = emptyList()
-
-    /** Indeks bieżącego odcinka na liście [path]. */
-    var step = 0
-
-    /** Postęp interpolacji między kafelkiem [step] a [step] + 1 w zakresie 0..1. */
-    var t = 0f
-
-    /** Pozostały czas postoju (w sekundach) przed wylosowaniem kolejnej trasy. */
-    var wait = rng.nextFloat() * 2f
-
-    /** Czy sprite jednostki powinien być odbity w poziomie (kierunek w lewo). */
-    var flipX = false
-    val isMoving: Boolean get() = path.isNotEmpty()
-}
-
-/**
- * Prezentuje działanie renderowania: wyświetla siatkę heksagonalną z losowymi skupiskami terenów,
+ * Ekran rozgrywki wyświetlający siatkę heksagonalną z losowymi skupiskami terenów,
  * warstwę dekoracji generowaną przez [DecorationPlanner] i [DecorationLayer], miasta cywilizacji
- * oraz jednostki poruszające się po mapie z uwzględnieniem przesłaniania przez dekoracje.
+ * oraz jednostki z uwzględnieniem przesłaniania przez dekoracje.
  *
- *
- * TODO: Docelowo ekran zostanie zastąpiony właściwym ekranem rozgrywki zasilanym stanem z silnika gry.
+ * TODO: Docelowo ekran zostanie w pełni zasilony stanem z silnika gry.
  */
 class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiScreen(game) {
     private companion object {
         const val MAP_WIDTH = 14
         const val MAP_HEIGHT = 10
         const val MAP_SEED = 77L
-        const val WALKER_COUNT = 6
-
-        /** Prędkość poruszania się jednostek demo wyrażona w kafelkach na sekundę. */
-        const val WALK_SPEED = 1.4f
-
-        /** Maksymalna liczba kroków w pojedynczej losowanej ścieżce. */
-        const val MAX_PATH_STEPS = 8
     }
 
     /** Całkowity czas działania ekranu w sekundach — służy do wybierania klatek animacji. */
@@ -100,15 +62,13 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         terrains = game.terrainRuleset
     )
     private val worldTiles = worldMap.toList()
+    private var activeCityWindow: CityWindow? = null
 
-    /** Lista wszystkich przechodnich współrzędnych mapy (używana do rozmieszczania miast i losowania tras). */
+    /** Lista wszystkich przechodnich współrzędnych mapy (używana do rozmieszczania miast). */
     private val passableList: List<Hexagon> =
         worldTiles.filter { it.definition.passable }
             .map { it.position }
             .also { check(it.isNotEmpty()) { "Demo mapa nie ma żadnego przechodniego kafelka" } }
-
-    /** Zbiór przechodnich współrzędnych dla szybkiego sprawdzania podczas walidacji ścieżki. */
-    private val passable: Set<Hexagon> = passableList.toSet()
 
     // Jednostka aktualnie zaznaczona przez gracza.
     private var selectedUnit: Unit? = null
@@ -136,39 +96,14 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             civilization.add(city)
         }
 
-    /** Statyczne sprite'y miast przekazywane do [WorldRenderer.renderWorldObjects]. */
-    private val citySprites = civilizations.flatMap { civ ->
-        civ.cities.map { CitySprite(civ.id, it.level.level, it.position) }
-    }
-
-    /** Jednostki demonstracyjne rozdzielone cyklicznie pomiędzy cywilizacje i mobilne typy z rulesetu. */
-    private val walkers: List<Walker> = run {
-        val rng = Random(MAP_SEED + 1)
-        val types = game.unitRuleset.definitions.values.filter { it.movement > 0 }
-        List(WALKER_COUNT) { i ->
-            Walker(
-                civilizationId = civilizations[i % civilizations.size].id,
-                unitTypeId = types[i % types.size].id,
-                start = passableList[rng.nextInt(passableList.size)],
-                rng = Random(rng.nextLong())
-            )
-        }
-    }
-
     // TODO: docelowo ziarno pochodzi z ustawień nowej gry lub wczytanego zapisu
     private var mapSeed = 2077L
 
     /** Posortowana warstwa dekoracji; przebudowywana wyłącznie przy zmianie mapy lub seeda, nie w render(). */
     private var decorationSprites = buildDecorations()
 
-    /** Określa, czy dekoracje stojące przed jednostką mają być przygaszane (półprzezroczyste). */
-    private var fadeOccluders = true
-
-    // Robocze wektory wielokrotnego użytku, żeby nie alokować co klatke.
-    private val tmpA = Vector2()
-    private val tmpB = Vector2()
-
-    private lateinit var fadeButton: TextButton
+    // Roboczy wektor wielokrotnego użytku, żeby nie alokować co klatkę.
+    private val unitWorldPosition = Vector2()
 
     init {
         // Ustawiamy kamerę na geometrycznym środku wygenerowanej mapy.
@@ -193,90 +128,44 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             tiles = worldTiles,
             ruleset = game.decorationRuleset,
             mapSeed = mapSeed,
-            suppressed = citySprites.map { it.tile }
+            suppressed = citySprites().map { it.tile }
                 .toSet()
         ),
         hexSize = hexSize
     )
 
-    /**
-     * Buduje losową trasę po sąsiednich przechodnich kafelkach (bez natychmiastowego zawracania).
-     * Jeśli jednostka jest otoczona nieprzechodnim terenem, chwilę odczekuje.
-     */
-    private fun pickPath(w: Walker) {
-        val steps = w.rng.nextInt(2, MAX_PATH_STEPS + 1)
-        val path = mutableListOf(w.tile)
+    /** Buduje listę [CitySprite] dla wszystkich miast cywilizacji przekazywaną do [WorldRenderer.renderWorldObjects]. */
+    private fun citySprites(): List<CitySprite> = civilizations.flatMap { civ ->
+        civ.cities.map { CitySprite(civ.id, it.level.level, it.position) }
+    }
 
-        repeat(steps) {
-            val current = path.last()
-            val previous = path.getOrNull(path.size - 2)
-            val candidates = current.neighbors()
-                .filter { it in passable && it != previous }
-            if (candidates.isEmpty()) return@repeat
-            path += candidates.random(w.rng)
+    /** Buduje listę [UnitSprite] w bieżących pozycjach świata dla wszystkich żywych jednostek cywilizacji. */
+    private fun unitSprites(): List<UnitSprite> = civilizations
+        .flatMap { it.units }
+        .filter { it.isAlive }
+        .map { unit ->
+            HexLayout.axialToWorld(unit.position, hexSize, unitWorldPosition)
+            UnitSprite(
+                civilizationId = unit.civilization.id,
+                unitTypeId = unit.definition.id,
+                x = unitWorldPosition.x,
+                y = unitWorldPosition.y,
+                moving = false,
+                flipX = false
+            )
         }
 
-        if (path.size >= 2) {
-            w.path = path
-            w.step = 0
-            w.t = 0f
+    /** Aktualizuje elementy HUD (m.in. etykietę wybranej jednostki) po zmianie stanu gry. */
+    private fun refreshHud() {
+        val unit = selectedUnit
+        if (unit != null && unit.isAlive) {
+            selectionLabel.setText(
+                "Wybrano jednostke ${unit.id} (gracz ${unit.civilization.id})"
+            )
         } else {
-            w.wait = 1f
+            selectedUnit = null
+            selectionLabel.setText("Nie wybrano jednostki")
         }
-    }
-
-    /**
-     * Aktualizuje stany ruchu i postoju wszystkich jednostek demonstracyjnych.
-     *
-     * @param delta czas od poprzedniej klatki w sekundach
-     */
-    private fun updateWalkers(delta: Float) {
-        for (w in walkers) {
-            if (!w.isMoving) {
-                w.wait -= delta
-                if (w.wait <= 0f) pickPath(w)
-                continue
-            }
-            w.t += delta * WALK_SPEED
-            while (w.t >= 1f && w.isMoving) {
-                w.t -= 1f
-                w.step++
-                if (w.step >= w.path.size - 1) {
-                    w.tile = w.path.last()
-                    w.path = emptyList()
-                    w.step = 0
-                    w.t = 0f
-                    w.wait = 0.5f + w.rng.nextFloat() * 1.5f
-                }
-            }
-        }
-    }
-
-    /**
-     * Buduje listę [UnitSprite] w bieżących pozycjach świata na podstawie interpolacji
-     * między środkami sąsiednich kafelków (docelowo pozycję powinna dostarczyć warstwa animacji ruchu silnika).
-     */
-    private fun unitSprites(): List<UnitSprite> = walkers.map { w ->
-        val from = w.path.getOrNull(w.step) ?: w.tile
-        val to = w.path.getOrNull(w.step + 1) ?: from
-        HexLayout.axialToWorld(from, hexSize, tmpA)
-        HexLayout.axialToWorld(to, hexSize, tmpB)
-        val dx = tmpB.x - tmpA.x
-        // Obracamy sprite w stronę ruchu, a przy ruchu pionowym zachowujemy ostatni zwrot.
-        if (dx > 0.01f) w.flipX = false else if (dx < -0.01f) w.flipX = true
-        UnitSprite(
-            civilizationId = w.civilizationId,
-            unitTypeId = w.unitTypeId,
-            x = tmpA.x + dx * w.t,
-            y = tmpA.y + (tmpB.y - tmpA.y) * w.t,
-            moving = w.isMoving,
-            flipX = w.flipX
-        )
-    }
-
-    /** Synchronizuje etykietę przycisku przesłaniania z aktualną wartością flagi [fadeOccluders]. */
-    private fun refreshButtons() {
-        fadeButton.setText("Półprzezroczyste przeszkody: " + if (fadeOccluders) "TAK" else "NIE")
     }
 
     /** Buduje górny pasek narzędziowy Scene2D nad obszarem renderowanej mapy. */
@@ -285,31 +174,13 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             pad(10f, 30f, 10f, 30f)
             onClick { switchTo(MenuScreen(game)) }
         }
-        fadeButton = TextButton("", skin).apply {
-            pad(10f, 20f, 10f, 20f)
-            onClick {
-                fadeOccluders = !fadeOccluders
-                refreshButtons()
-            }
-        }
-        val seedButton = TextButton("Nowy seed dekoracji", skin).apply {
-            pad(10f, 20f, 10f, 20f)
-            onClick {
-                mapSeed = Random.nextLong()
-                decorationSprites = buildDecorations()
-            }
-        }
         selectionLabel = label("Nie wybrano jednostki").apply {
             setPosition(30f, 30f)
         }
-        refreshButtons()
 
         val buttons = Table().apply {
-            add(fadeButton).padRight(10f)
-            add(seedButton).padRight(10f)
             add(menuButton)
         }
-
 
         root.pad(30f)
             .top()
@@ -327,7 +198,6 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
 
     override fun update(delta: Float) {
         time += delta
-        updateWalkers(delta)
     }
 
     override fun onResize(width: Int, height: Int) {
@@ -347,18 +217,18 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         // Stage jest rejestrowany w UiScreen jako pierwszy, więc UI przechwytuje kliknięcia przed gestami mapy.
         inputs.addProcessor(
             MapInputController(worldCamera) { screenX, screenY ->
-                selectUnitAt(screenX, screenY)
-            })
+                handleMapTap(screenX, screenY)
+            }
+        )
     }
 
     /**
-     * Sprawdza, czy na wskazanym przez gracza polu znajduje się jednostka.
+     * Sprawdza, czy na wskazanym przez gracza polu znajduje się jednostka lub miasto.
      *
      * Najpierw przelicza współrzędne ekranu na współrzędne świata gry,
-     * następnie znajduje najbliższy heks i sprawdza obecność jednostki.
+     * następnie znajduje najbliższy heks i sprawdza obecność jednostki oraz miasta.
      */
-    private fun selectUnitAt(screenX: Int, screenY: Int) {
-
+    private fun handleMapTap(screenX: Int, screenY: Int) {
         // Zamieniamy współrzędne ekranu na współrzędne świata gry.
         val worldPosition = worldCamera.unproject(
             Vector3(
@@ -371,21 +241,67 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             worldPosition.x, worldPosition.y, hexSize
         )
 
-        // Sprawdzamy, czy na wskazanym heksie znajduje się jednostka.
-        selectedUnit = civilizations.flatMap { it.units }
-            .firstOrNull {
-                it.position == hexCoordinate
-            }
+        // Sprawdzamy, czy na wskazanym heksie znajduje się jednostka lub miasto.
+        val unitOnTile = civilizations.flatMap { it.units }
+            .firstOrNull { it.isAlive && it.position == hexCoordinate }
+        val cityOnTile = civilizations.flatMap { it.cities }
+            .firstOrNull { it.position == hexCoordinate }
+
+        // Jeśli na polu stoi jednostka i nie była jeszcze wybrana, zaznaczamy ją.
+        // Drugie kliknięcie w kafelek miasta (lub kliknięcie pustego miasta) otwiera okno miasta.
+        if (unitOnTile != null && unitOnTile != selectedUnit) {
+            selectedUnit = unitOnTile
+            // Aktualizujemy informację wyświetlaną na ekranie.
+            refreshHud()
+            return
+        }
+
+        if (cityOnTile != null) {
+            openCityWindow(cityOnTile)
+            return
+        }
 
         // Aktualizujemy informację wyświetlaną na ekranie.
-        val unit = selectedUnit
+        selectedUnit = null
         selectionLabel.setText(
-            if (unit != null) {
-                "Wybrano jednostke ${unit.id} (gracz ${unit.civilization.id})"
-            } else {
-                "Brak jednostki na tym polu (${hexCoordinate.q}, ${hexCoordinate.r})"
-            }
+            "Brak jednostki na tym polu (${hexCoordinate.q}, ${hexCoordinate.r})"
         )
+    }
+
+    /** Otwiera modalne okno zarządzania wybranym miastem nad mapą. */
+    private fun openCityWindow(city: City) {
+        closeCityWindow()
+        val window = CityWindow(
+            skin = skin,
+            assets = game.assets,
+            audio = game.gameAudio,
+            // TODO: docelowo klient będzie tworzony w silniku gry i przekazywany do ekranu, a nie tworzony w ekranie
+            client = Client(
+                player = city.civilization.player,
+                engine = createEngine(
+                    GameState(
+                        map = TerrainMap(tiles = worldMap),
+                        players = civilizations.map { it.player },
+                        civilizations = civilizations
+                    )
+                ),
+            ),
+            model = CityWindowModel(
+                buildingRuleset = game.buildingRuleset,
+                unitRuleset = game.unitRuleset
+            ),
+            city = city,
+            onStateChanged = { refreshHud() },
+            onClose = { closeCityWindow() },
+        )
+        activeCityWindow = window
+        stage.addActor(window)
+    }
+
+    /** Zamyka aktualnie otwarte okno miasta, jeśli istnieje. */
+    private fun closeCityWindow() {
+        activeCityWindow?.remove()
+        activeCityWindow = null
     }
 
     override fun drawBackground(delta: Float) {
@@ -396,17 +312,18 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
          */
         worldRenderer.renderTiles(tiles = worldMap, camera = worldCamera, hexSize = hexSize)
         worldRenderer.renderWorldObjects(
-            cities = citySprites,
+            cities = citySprites(),
             decorations = decorationSprites,
             units = unitSprites(),
             camera = worldCamera,
             hexSize = hexSize,
             stateTime = time,
-            fadeOccluders = fadeOccluders
+            fadeOccluders = true
         )
     }
 
     override fun hide() {
+        closeCityWindow()
         worldRenderer.dispose()
         super.hide()
     }

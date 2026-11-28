@@ -1,4 +1,3 @@
-
 package com.Labs2077.civgame.client.ui
 
 import com.badlogic.gdx.graphics.Color
@@ -8,6 +7,7 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.scenes.scene2d.ui.Button
 import com.badlogic.gdx.scenes.scene2d.ui.Label
+import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane
 import com.badlogic.gdx.scenes.scene2d.ui.Skin
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable
@@ -45,6 +45,15 @@ object UiSkinFactory {
 
         skin.add(
             "default",
+            ScrollPane.ScrollPaneStyle()
+                .apply {
+                    vScroll = skin.newDrawable("white", Color(0.10f, 0.12f, 0.18f, 1f))
+                    vScrollKnob = skin.newDrawable("white", Color(0.17f, 0.48f, 0.70f, 1f))
+                }
+        )
+
+        skin.add(
+            "default",
             buttonStyle(
                 skin,
                 font,
@@ -75,16 +84,17 @@ object UiSkinFactory {
         downColor: Color,
         overColor: Color
     ): TextButton.TextButtonStyle {
-        return TextButton.TextButtonStyle().apply {
-            this.font = font
-            up = skin.newDrawable("white", upColor)
-            down = skin.newDrawable("white", downColor)
-            over = skin.newDrawable("white", overColor)
-            disabled = skin.newDrawable("white", DISABLED)
+        return TextButton.TextButtonStyle()
+            .apply {
+                this.font = font
+                up = skin.newDrawable("white", upColor)
+                down = skin.newDrawable("white", downColor)
+                over = skin.newDrawable("white", overColor)
+                disabled = skin.newDrawable("white", DISABLED)
 
-            fontColor = Color.WHITE
-            disabledFontColor = DISABLED_TEXT
-        }
+                fontColor = Color.WHITE
+                disabledFontColor = DISABLED_TEXT
+            }
     }
 
     /** Styl kwadracika z kolorem (0xRRGGBB): zaznaczony ma białą ramkę. Tworzony raz na kolor i zapamiętywany w skinie. */

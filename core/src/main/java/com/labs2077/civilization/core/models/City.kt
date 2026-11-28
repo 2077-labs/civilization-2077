@@ -111,6 +111,21 @@ class City(
         return _buildings.values.any { feature in it.definition.features }
     }
 
+    /**
+     * Oblicza łączny przychód zasobów miasta na turę
+     * (produkcja centurm miasta + produkcja pól terytorium z uwzględnieniem efektów budynków).
+     */
+    fun calculateProduction(map: TerrainMap): Resources {
+        val buildingTypes = getBuildingTypes()
+        val tilesProduction = territory
+            // Z centralnego pola miasta nie pobiera się produkcji, ponieważ jest ona już uwzględniona w produkcji miasta.
+            .filter { it != position }
+            .fold(Resources()) { acc, hex ->
+                acc + map.tiles[hex].definition.production.calculateProduction(buildingTypes)
+            }
+        return level.centerProduction + tilesProduction
+    }
+
     /** Sprawdza, czy wskazany kawałek ziemi graniczy z terytorium miasta. */
     private fun checkLandBordersTerritory(land: Hexagon): Boolean {
         return _territory.any { land in it.neighbors() }
