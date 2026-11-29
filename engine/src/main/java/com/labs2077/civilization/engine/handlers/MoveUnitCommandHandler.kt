@@ -14,7 +14,8 @@ import com.labs2077.civilization.core.models.Error
 import com.labs2077.civilization.core.models.GameState
 import com.labs2077.civilization.core.models.Hexagon
 import com.labs2077.civilization.core.models.Unit
-import com.labs2077.civilization.core.models.UnitId
+import com.labs2077.civilization.core.models.findUnitById
+import com.labs2077.civilization.core.models.findUnitsByPosition
 import com.labs2077.civilization.engine.Context
 import com.labs2077.civilization.engine.dispatch.CommandHandler
 
@@ -78,18 +79,4 @@ internal class MoveUnitCommandHandler(val context: Context, val state: GameState
 
         return null
     }
-}
-
-internal fun GameState.findUnitById(unitId: UnitId): Unit? {
-    return civilizations.firstNotNullOfOrNull { civilization ->
-        civilization.units.firstOrNull { it.id == unitId }
-    }
-}
-
-internal fun GameState.findUnitsByPosition(position: Hexagon): List<Unit> {
-    val result = mutableListOf<Unit>()
-    civilizations.forEach { civilization ->
-        civilization.units.filterTo(result) { it.position == position }
-    }
-    return result
 }

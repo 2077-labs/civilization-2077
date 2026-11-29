@@ -36,3 +36,17 @@ class GameState(
         _civilizations[civilization.id] = civilization
     }
 }
+
+fun GameState.findUnitById(unitId: UnitId): Unit? {
+    return civilizations.firstNotNullOfOrNull { civilization ->
+        civilization.units.firstOrNull { it.id == unitId }
+    }
+}
+
+fun GameState.findUnitsByPosition(position: Hexagon): List<Unit> {
+    val result = mutableListOf<Unit>()
+    civilizations.forEach { civilization ->
+        civilization.units.filterTo(result) { it.position == position }
+    }
+    return result
+}
