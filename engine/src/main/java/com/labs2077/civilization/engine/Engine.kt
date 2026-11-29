@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import com.labs2077.civilization.core.api.Engine as GameEngine
 
 internal class Engine(
+    private val rules: Rules,
     override val state: GameState, // TODO: To ponownie stanie się prywatne po wprowadzeniu mgły wojny.
     private val registry: CommandHandlerFactoryRegistry,
 ) : GameEngine {
@@ -32,7 +33,7 @@ internal class Engine(
         }
 
         val context = createContext(playerId)
-        val handler = factory.create(context, state)
+        val handler = factory.create(rules, context, state)
 
         val result = handler.handle(command)
 
@@ -66,11 +67,13 @@ internal class Engine(
     }
 }
 
-fun createEngine(state: GameState): GameEngine {
+fun createEngine(rules: Rules, state: GameState): GameEngine {
     val registry = CommandHandlerFactoryRegistry().apply {
-        add(GreetingCommand::class) { _, _ -> GreetingCommandHandler() }
-        add(MoveUnitCommand::class, ::MoveUnitCommandHandler)
-        add(AttackUnitCommand::class, ::AttackUnitCommandHandler)
+        // @formatter:off
+        add(GreetingCommand::class) { _, _, _ -> GreetingCommandHandler() }
+        add(MoveUnitCommand::class) { _, context, state -> MoveUnitCommandHandler(context, state) }
+        add(AttackUnitCommand::class) { _, context, state -> AttackUnitCommandHandler(context, state) }
+        // @formatter:on
     }
-    return Engine(state, registry)
+    return Engine(rules, state, registry)
 }

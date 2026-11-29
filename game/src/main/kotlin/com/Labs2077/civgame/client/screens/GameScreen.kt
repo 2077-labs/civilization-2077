@@ -1,4 +1,3 @@
-
 package com.Labs2077.civgame.client.screens
 
 import com.Labs2077.civgame.CivGame
@@ -28,16 +27,12 @@ import com.labs2077.civilization.core.models.City
 import com.labs2077.civilization.core.models.Civilization
 import com.labs2077.civilization.core.models.GameState
 import com.labs2077.civilization.core.models.Hexagon
-import com.labs2077.civilization.core.models.HexagonGrid
-import com.labs2077.civilization.core.models.Terrain
 import com.labs2077.civilization.core.models.TerrainMap
 import com.labs2077.civilization.core.models.Unit
 import com.labs2077.civilization.core.models.UnitDefinitionId
+import com.labs2077.civilization.engine.Rules
 import com.labs2077.civilization.engine.createEngine
 import kotlin.math.max
-import kotlin.random.Random
-import com.badlogic.gdx.graphics.g2d.GlyphLayout
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 
 /**
  * Ekran rozgrywki wyświetlający siatkę heksagonalną z losowymi skupiskami terenów,
@@ -133,13 +128,22 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         }
     }
 
+    private val rules = with(game) {
+        Rules(
+            buildingRuleset = buildingRuleset,
+            cityLevelRuleset = cityLevelRuleset,
+            unitRuleset = unitRuleset,
+            terrainRuleset = terrainRuleset,
+        )
+    }
+
     private val gameState = GameState(
         map = worldMap,
         players = civilizations.map { it.player },
         civilizations = civilizations
     )
 
-    private val engine = createEngine(gameState)
+    private val engine = createEngine(rules, gameState)
 
     private val clients = civilizations.map { civilization ->
         Client(
@@ -365,16 +369,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             assets = game.assets,
             audio = game.gameAudio,
             // TODO: docelowo klient będzie tworzony w silniku gry i przekazywany do ekranu, a nie tworzony w ekranie
-            client = Client(
-                player = city.civilization.player,
-                engine = createEngine(
-                    GameState(
-                        map = TerrainMap(tiles = worldMap.tiles),
-                        players = civilizations.map { it.player },
-                        civilizations = civilizations
-                    )
-                ),
-            ),
+            client = clients.first(),
             model = CityWindowModel(
                 buildingRuleset = game.buildingRuleset,
                 unitRuleset = game.unitRuleset
