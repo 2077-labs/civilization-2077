@@ -109,8 +109,8 @@ class City(
     }
 
     /** Sprawdza, czy miasto zawiera wszystkie budynki wskazanych typów. */
-    fun hasAllBuildingsOfType(types: Collection<BuildingDefinitionId>): Boolean {
-        val missingBuildingTypes = getBuildingTypes() - types.toSet()
+    fun hasAllBuildingsOfType(requiredTypes: Collection<BuildingDefinitionId>): Boolean {
+        val missingBuildingTypes = requiredTypes.toSet() - getBuildingTypes()
         return missingBuildingTypes.isEmpty()
     }
 

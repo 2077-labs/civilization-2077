@@ -58,12 +58,12 @@ internal class RecruitUnitCommandHandler(
         val civilization = city.civilization
         val cost = definition.cost
 
-        if (civilization.hasEnoughResources(cost.civilization)) {
+        if (!civilization.hasEnoughResources(cost.civilization)) {
             return NotEnoughCivilizationResourcesError(
                 civilization.id, civilization.resources, cost.civilization,
             )
         }
-        if (city.hasEnoughResources(cost.city)) {
+        if (!city.hasEnoughResources(cost.city)) {
             return NotEnoughCityResourcesError(
                 city.id, city.resources, cost.city,
             )
@@ -73,11 +73,12 @@ internal class RecruitUnitCommandHandler(
         definition.limitPerCivilization?.let { limit ->
             val count = civilization.countUnitsOfType(definition.id)
 
-            if (count >= limit) {
-                return UnitLimitPerCivilizationReachedError(
-                    civilization.id, definition.id, count, limit,
-                )
+            if (count < limit) {
+                return@let
             }
+            return UnitLimitPerCivilizationReachedError(
+                civilization.id, definition.id, limit,
+            )
         }
 
         // Na żadnym polu nie mogą pojawić się równocześnie dwie jednostki.
@@ -85,7 +86,7 @@ internal class RecruitUnitCommandHandler(
 
         if (units.isNotEmpty()) {
             return SpawnUnitPositionOccupiedError(
-                definition.id, city.position, units,
+                definition.id, city.position, units.map { it.id },
             )
         }
 
