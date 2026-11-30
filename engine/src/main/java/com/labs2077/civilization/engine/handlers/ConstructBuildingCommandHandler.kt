@@ -2,10 +2,15 @@ package com.labs2077.civilization.engine.handlers
 
 import com.labs2077.civilization.core.api.Event
 import com.labs2077.civilization.core.api.commands.ConstructBuildingCommand
+import com.labs2077.civilization.core.api.errors.BuildingAlreadyPresentError
 import com.labs2077.civilization.core.api.errors.BuildingDefinitionNotFoundError
+import com.labs2077.civilization.core.api.errors.NotEnoughCityResourcesError
+import com.labs2077.civilization.core.api.errors.NotEnoughCivilizationResourcesError
 import com.labs2077.civilization.core.api.errors.city.CityNotFoundError
 import com.labs2077.civilization.core.api.errors.city.CityNotOwnedError
+import com.labs2077.civilization.core.api.errors.city.RequiredBuildingsNotPresentError
 import com.labs2077.civilization.core.common.Result
+import com.labs2077.civilization.core.models.Building
 import com.labs2077.civilization.core.models.BuildingDefinition
 import com.labs2077.civilization.core.models.City
 import com.labs2077.civilization.core.models.Error
@@ -39,16 +44,49 @@ internal class ConstructBuildingCommandHandler(
     }
 
     private fun validate(definition: BuildingDefinition, city: City): Error? {
+        // Cywilizacja musi kontrolować miasto.
         if (city.civilization.id != context.civilization.id) {
             return CityNotOwnedError(city.id, city.civilization.id)
         }
 
-        TODO("Not yet implemented")
+        // Budynek tego typu nie może należeć już do miasta.
+        if (city.hasBuildingOfType(definition.id)) {
+            return BuildingAlreadyPresentError(city.id, definition.id)
+        }
+
+        // Wszystkie wymagane budynki muszą być wybudowane.
+        if (!city.hasAllBuildingsOfType(definition.requiredBuildingTypeIds)) {
+            return RequiredBuildingsNotPresentError(city.id, definition.requiredBuildingTypeIds)
+        }
+
+        // Cywilizacja musi posiadać wystarczającą ilość zasobów.
+        val civilization = city.civilization
+        val cost = definition.cost
+
+        if (!civilization.hasEnoughResources(cost.civilization)) {
+            return NotEnoughCivilizationResourcesError(
+                civilization.id, civilization.resources, cost.civilization,
+            )
+        }
+        if (!city.hasEnoughResources(cost.city)) {
+            return NotEnoughCityResourcesError(
+                city.id, city.resources, cost.city,
+            )
+        }
 
         return null
     }
 
-    private fun execute(definition: BuildingDefinition, city: City) = buildList<Event> {
+    private fun execute(definition: BuildingDefinition, city: City) = buildList {
+        val civilization = city.civilization
 
+        val building = Building(
+            definition = definition,
+            city = city,
+        )
+
+        addAll(city.constructBuilding(building))
+        addAll(civilization.deductResources(definition.cost.civilization))
+        addAll(city.deductResources(definition.cost.city))
     }
 }
