@@ -42,7 +42,7 @@ class City(
 
     var resources: CityResources = CityResources()
         set(value) {
-            require(!value.isNegative) {
+            require(!value.isNegative()) {
                 "Zasoby miasta muszą być nieujemne: $value."
             }
             field = value

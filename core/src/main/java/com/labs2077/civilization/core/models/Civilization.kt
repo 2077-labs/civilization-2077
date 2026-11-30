@@ -20,7 +20,7 @@ class Civilization(
 
     var resources: CivilizationResources = CivilizationResources()
         set(value) {
-            require(!value.isNegative) {
+            require(!value.isNegative()) {
                 "Zasoby cywilizacji muszą być nieujemne: $value."
             }
             field = value
