@@ -1,5 +1,7 @@
 package com.labs2077.civilization.core.models
 
+import com.labs2077.civilization.core.api.Event
+import com.labs2077.civilization.core.api.events.CityResourcesChangedEvent
 import kotlin.uuid.Uuid
 
 @JvmInline
@@ -106,9 +108,36 @@ class City(
         return _buildings.values.any { it.definition.id == type }
     }
 
+    /** Sprawdza, czy miasto zawiera wszystkie budynki wskazanych typów. */
+    fun hasAllBuildingsOfType(types: Collection<BuildingDefinitionId>): Boolean {
+        val missingBuildingTypes = getBuildingTypes() - types.toSet()
+        return missingBuildingTypes.isEmpty()
+    }
+
     /** Sprawdza, czy miasto zawiera budynki posiadające daną funkcjonalność. */
     fun hasBuildingWithFeature(feature: BuildingFeature): Boolean {
         return _buildings.values.any { feature in it.definition.features }
+    }
+
+    /** Sprawdza, czy miasto posiada nie mniej niż wskazaną ilość zasobów. */
+    fun hasEnoughResources(amount: CityResources): Boolean {
+        return !(resources - amount).isNegative()
+    }
+
+    /** Odejmuje miastu zasoby, jednocześnie generując zdarzenia. */
+    fun deduceResources(amount: CityResources): List<Event> {
+        require(!amount.isNegative()) {
+            "Ilość zasobów miasta do odjęcia nie może być ujemna: $amount."
+        }
+        require(hasEnoughResources(amount)) {
+            "Miasto nie posiada wystarczająco dużo zasobów: $amount (obecnie=$resources)."
+        }
+
+        resources -= amount
+
+        return listOf(
+            CityResourcesChangedEvent(id, resources),
+        )
     }
 
     /**
