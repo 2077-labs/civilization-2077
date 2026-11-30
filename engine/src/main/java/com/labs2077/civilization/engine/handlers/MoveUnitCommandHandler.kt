@@ -23,50 +23,45 @@ internal class MoveUnitCommandHandler(val context: Context, val state: GameState
     CommandHandler<MoveUnitCommand> {
 
     override fun handle(command: MoveUnitCommand): Result<List<Event>, Error> {
-        val unit = state.findUnitById(command.unitId) //
-            ?: return Result.Error(UnitNotFoundError(command.unitId))
+        val unit = state.findUnitById(command.unitId)
 
-        validate(unit, command.destination)?.let { error ->
-            return Result.Error(error)
+        if (unit == null) {
+            return Result.Error(UnitNotFoundError(command.unitId))
+        }
+        if (unit.civilization.id != context.civilization.id) {
+            return Result.Error(UnitNotOwnedError(unit.id))
         }
 
-        val terrain = state.map.tiles[command.destination]
-        val movementCost = terrain.definition.movementCost
+        val destination = command.destination
 
-        val events = mutableListOf<Event>()
-
-        events.addAll(unit.moveTo(command.destination, movementCost))
+        validate(unit, destination)?.let { error ->
+            return Result.Error(error)
+        }
+        val events = execute(unit, destination)
 
         return Result.Success(events)
     }
 
     private fun validate(unit: Unit, destination: Hexagon): Error? {
-        // Gracz musi być w stanie kontrolować jednostkę.
-        if (unit.civilization.id != context.civilization.id) {
-            return UnitNotOwnedError(unit.id)
-        }
-
-        // Zakładamy, że jednostka może wykonywać ruch tylko o jedno pole w wybranym kierunku,
-        // ale tylko wtedy, gdy ma wystarczającą ilość punktów ruchu.
-        if (destination !in unit.position.neighbors()) {
+        // Zakładamy, że jednostka może wykonywać ruch tylko o jedno pole w wybranym kierunku.
+        if (unit.position.distanceTo(destination) != 1) {
             return MoveUnitDestinationTooFarAwayError(unit.id, destination)
         }
 
-        // Jednostka nie może wejść na nieosiągalne pole
-        // oraz musi posiadać wystarczającą ilość punktów ruchu.
-        val terrainMap = state.map.tiles
+        val map = state.map.tiles
 
-        if (!terrainMap.contains(destination)) {
+        // Jednostka nie może wejść na nieosiągalne pole
+        if (!map.contains(destination)) {
             return MoveUnitDestinationOutOfBounds(unit.id, destination)
         }
 
-        val terrain = terrainMap[destination].definition
+        val terrain = map[destination].definition
 
         if (!terrain.passable) {
             return MoveUnitDestinationNotPassableError(unit.id, destination, terrain.id)
         }
 
-        if (unit.movement < terrain.movementCost) {
+        if (!unit.hasEnoughMovementPoints(terrain.movementCost)) {
             return NotEnoughMovementPointsError(unit.id, terrain.movementCost)
         }
 
@@ -78,5 +73,17 @@ internal class MoveUnitCommandHandler(val context: Context, val state: GameState
         }
 
         return null
+    }
+
+    private fun execute(unit: Unit, destination: Hexagon) = buildList {
+
+        val movementCost = state.getMovementCostForPosition(destination)
+
+        addAll(unit.moveTo(destination))
+        addAll(unit.deductMovementPoints(movementCost))
+    }
+
+    private fun GameState.getMovementCostForPosition(position: Hexagon): Double {
+        return map.tiles[position].definition.movementCost
     }
 }
