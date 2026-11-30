@@ -114,7 +114,10 @@ class RecruitUnitCommandHandlerTests {
 
             val error = assertRecruitmentFailsWith<CityNotOwnedError>(Definitions.unit, city)
 
-            Assertions.assertEquals(city.id, error.cityId)
+            Assertions.assertAll(
+                { Assertions.assertEquals(city.id, error.cityId) },
+                { Assertions.assertEquals(enemyCivilization.id, error.owner) },
+            )
         }
     }
 
