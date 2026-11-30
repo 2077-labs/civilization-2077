@@ -39,7 +39,7 @@ internal object Definitions {
         id = TerrainDefinitionId("dummy-terrain"),
         displayName = "Dummy Terrain",
         passable = true,
-        movementCost = 1.0,
+        movementCost = 1,
         production = TerrainProduction.Fixed(
             resources = Resources(),
         ),
@@ -51,7 +51,7 @@ internal object Definitions {
         attack = 1,
         defense = 1,
         health = 1,
-        movement = 1.0,
+        movement = 1,
         vision = 1,
         cost = Resources(),
     )

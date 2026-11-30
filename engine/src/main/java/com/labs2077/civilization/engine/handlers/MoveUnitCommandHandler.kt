@@ -85,7 +85,7 @@ internal class MoveUnitCommandHandler(val context: Context, val state: GameState
         addAll(unit.deductMovementPoints(movementCost))
     }
 
-    private fun GameState.getMovementCostForPosition(position: Hexagon): Double {
+    private fun GameState.getMovementCostForPosition(position: Hexagon): Int {
         return map.tiles[position].definition.movementCost
     }
 }

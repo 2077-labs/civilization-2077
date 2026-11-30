@@ -28,7 +28,7 @@ internal data class TerrainDefinitionV1Dto(
     val id: String,
     val displayName: String,
     val passable: Boolean,
-    val movementCost: Double,
+    val movementCost: Int,
     val production: TerrainProductionV1Dto,
 )
 

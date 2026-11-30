@@ -51,7 +51,7 @@ import org.opentest4j.AssertionFailedError
 class AttackUnitCommandHandlerTests {
 
     private companion object {
-        private const val TILE_MOVEMENT_COST = 2.0
+        private const val TILE_MOVEMENT_COST = 2
         private const val MAP_WIDTH = 10
         private const val MAP_HEIGHT = 10
         private const val FULL_HEALTH = 100
@@ -366,7 +366,7 @@ class AttackUnitCommandHandlerTests {
         defense = defense,
         isArmored = isArmored,
         health = FULL_HEALTH,
-        movement = 10.0,
+        movement = 10,
         vision = 1,
         abilities = if (attackRange > 0) setOf(UnitAbility.ATTACK) else emptySet(),
         cost = Resources(),
