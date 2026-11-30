@@ -5,6 +5,7 @@ import com.labs2077.civilization.core.api.Event
 import com.labs2077.civilization.core.api.commands.AttackUnitCommand
 import com.labs2077.civilization.core.api.commands.GreetingCommand
 import com.labs2077.civilization.core.api.commands.MoveUnitCommand
+import com.labs2077.civilization.core.api.commands.RecruitUnitCommand
 import com.labs2077.civilization.core.common.Result
 import com.labs2077.civilization.core.models.Error
 import com.labs2077.civilization.core.models.GameState
@@ -13,6 +14,7 @@ import com.labs2077.civilization.engine.dispatch.CommandHandlerFactoryRegistry
 import com.labs2077.civilization.engine.handlers.AttackUnitCommandHandler
 import com.labs2077.civilization.engine.handlers.GreetingCommandHandler
 import com.labs2077.civilization.engine.handlers.MoveUnitCommandHandler
+import com.labs2077.civilization.engine.handlers.RecruitUnitCommandHandler
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import com.labs2077.civilization.core.api.Engine as GameEngine
@@ -70,9 +72,10 @@ internal class Engine(
 fun createEngine(rules: Rules, state: GameState): GameEngine {
     val registry = CommandHandlerFactoryRegistry().apply {
         // @formatter:off
+        add(AttackUnitCommand::class) { _, context, state -> AttackUnitCommandHandler(context, state) }
         add(GreetingCommand::class) { _, _, _ -> GreetingCommandHandler() }
         add(MoveUnitCommand::class) { _, context, state -> MoveUnitCommandHandler(context, state) }
-        add(AttackUnitCommand::class) { _, context, state -> AttackUnitCommandHandler(context, state) }
+        add(RecruitUnitCommand::class, ::RecruitUnitCommandHandler)
         // @formatter:on
     }
     return Engine(rules, state, registry)

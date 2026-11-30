@@ -50,3 +50,9 @@ fun GameState.findUnitsByPosition(position: Hexagon): List<Unit> {
     }
     return result
 }
+
+fun GameState.findCityById(cityId: CityId): City? {
+    return civilizations.firstNotNullOfOrNull { civilization ->
+        civilization.cities.firstOrNull { it.id == cityId }
+    }
+}
