@@ -31,7 +31,7 @@ internal data class UnitDefinitionV1Dto(
     val defense: Int,
     val armored: Boolean = false,
     val maxHp: Int,
-    val movement: Double,
+    val movement: Int,
     val vision: Int,
     val abilities: List<UnitAbilityV1Dto>,
     val cost: ResourcesV1Dto,

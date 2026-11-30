@@ -153,7 +153,7 @@ class DamageCalculatorTests {
         defense = defense,
         isArmored = isArmored,
         health = 100,
-        movement = 1.0,
+        movement = 1,
         vision = 1,
         abilities = if (attackRange > 0) setOf(UnitAbility.ATTACK) else emptySet(),
         cost = Resources(),

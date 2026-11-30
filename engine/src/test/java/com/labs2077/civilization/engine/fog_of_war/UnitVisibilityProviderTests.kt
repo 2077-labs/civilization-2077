@@ -25,7 +25,7 @@ class UnitVisibilityProviderTests {
             attack = 0,
             defense = 1,
             health = 1,
-            movement = 1.0,
+            movement = 1,
             vision = vision,
             cost = Resources(),
         )

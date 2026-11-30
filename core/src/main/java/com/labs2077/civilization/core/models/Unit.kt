@@ -17,7 +17,7 @@ class Unit(
     val civilization: Civilization,
     position: Hexagon,
     health: Int = definition.health,
-    movement: Double = definition.movement,
+    movement: Int = definition.movement,
 ) {
     var position: Hexagon = position
         private set
@@ -27,9 +27,9 @@ class Unit(
             field = value.coerceIn(0..definition.health)
         }
 
-    var movement: Double = 0.0
+    var movement: Int = 0
         private set(value) {
-            field = value.coerceIn(0.0..definition.movement)
+            field = value.coerceIn(0..definition.movement)
         }
 
     init {
@@ -85,11 +85,11 @@ class Unit(
         )
     }
 
-    fun hasEnoughMovementPoints(amount: Double): Boolean {
+    fun hasEnoughMovementPoints(amount: Int): Boolean {
         return movement >= amount
     }
 
-    fun deductMovementPoints(amount: Double): List<Event> {
+    fun deductMovementPoints(amount: Int): List<Event> {
         require(amount >= 0) {
             "Koszt punktów ruchu musi być dodatni: $amount."
         }

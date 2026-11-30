@@ -25,7 +25,7 @@ data class UnitDefinition(
     val isArmored: Boolean = false,
 
     val health: Int,
-    val movement: Double,
+    val movement: Int,
     val vision: Int,
 
     val abilities: Set<UnitAbility> = emptySet(),

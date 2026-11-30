@@ -16,7 +16,7 @@ data class TerrainDefinition(
     val displayName: String,
 
     val passable: Boolean,
-    val movementCost: Double,
+    val movementCost: Int,
 
     val production: TerrainProduction,
 ) {

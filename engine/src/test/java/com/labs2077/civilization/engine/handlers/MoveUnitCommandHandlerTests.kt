@@ -41,8 +41,8 @@ import org.opentest4j.AssertionFailedError
 class MoveUnitCommandHandlerTests {
 
     private companion object {
-        private const val TILE_MOVEMENT_COST = 2.0
-        private const val INFINITE_MOVEMENT_POINTS = 999.0
+        private const val TILE_MOVEMENT_COST = 2
+        private const val INFINITE_MOVEMENT_POINTS = 999
         private const val MAP_WIDTH = 10
         private const val MAP_HEIGHT = 10
         private val ORIGIN_TILE = Hexagon(0, 0)
@@ -238,7 +238,7 @@ class MoveUnitCommandHandlerTests {
     private fun createUnit(
         civilization: Civilization = ownedCivilization,
         position: Hexagon = ORIGIN_TILE,
-        movement: Double = INFINITE_MOVEMENT_POINTS,
+        movement: Int = INFINITE_MOVEMENT_POINTS,
     ) = Unit(
         definition = unitDefinition,
         civilization = civilization,
@@ -249,7 +249,7 @@ class MoveUnitCommandHandlerTests {
     private fun createAndAddUnit(
         civilization: Civilization = ownedCivilization,
         position: Hexagon = ORIGIN_TILE,
-        movement: Double = INFINITE_MOVEMENT_POINTS,
+        movement: Int = INFINITE_MOVEMENT_POINTS,
     ) = createUnit(
         civilization = civilization,
         position = position,
