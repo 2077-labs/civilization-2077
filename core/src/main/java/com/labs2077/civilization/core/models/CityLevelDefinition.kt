@@ -53,7 +53,7 @@ data class CityLevelDefinition(
         }
 
         levelUpRequirement?.let {
-            require(!it.isNegative) {
+            require(!it.isNegative()) {
                 "Ilość zasobów potrzebnych do awansu miasta (levelUpRequirement) nie może być ujemna: $it."
             }
         }

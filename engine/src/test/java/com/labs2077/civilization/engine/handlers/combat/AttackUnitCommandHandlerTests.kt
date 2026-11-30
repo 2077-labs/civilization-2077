@@ -36,7 +36,6 @@ import com.labs2077.civilization.core.models.UnitDefinition
 import com.labs2077.civilization.core.models.UnitDefinitionId
 import com.labs2077.civilization.engine.Context
 import com.labs2077.civilization.engine.combat.DamageCalculator
-import com.labs2077.civilization.engine.fog_of_war.VisibilityProvider
 import com.labs2077.civilization.engine.handlers.AttackUnitCommandHandler
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.DisplayName
@@ -180,7 +179,7 @@ class AttackUnitCommandHandlerTests {
         fun `given unit that cannot attack after moving has moved then return AttackUnitCannotAttackAfterMovingError`() {
             val attacker = createAndAddUnit(artilleryDefinition, ownedCivilization, ORIGIN_TILE)
             val target = createAndAddUnit(meleeDefinition, enemyCivilization, DISTANCE_3_TILE)
-            attacker.moveTo(ADJACENT_TILE, TILE_MOVEMENT_COST)
+            attacker.moveTo(ADJACENT_TILE)
 
             val error =
                 assertAttackFailsWith<AttackUnitCannotAttackAfterMovingError>(attacker, target)
@@ -416,7 +415,7 @@ class AttackUnitCommandHandlerTests {
         val handler = AttackUnitCommandHandler(
             context = context,
             state = state,
-            visibility = VisibilityProvider { _, _ -> targetsVisible },
+            visibility = { _, _ -> targetsVisible },
             damageCalculator = DamageCalculator { 1.0 },
         )
         val command = AttackUnitCommand(attacker.id, target.id)

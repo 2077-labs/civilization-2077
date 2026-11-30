@@ -69,7 +69,7 @@ data class UnitDefinition(
         require(!cost.isNegative) {
             "Koszt zakupu jednostki (cost) musi być nieujemny: $cost."
         }
-        require(!upkeep.isNegative) {
+        require(!upkeep.isNegative()) {
             "Koszt utrzymania jednostki (upkeep) musi być nieujemny: $upkeep."
         }
         require(limitPerCivilization == null || limitPerCivilization > 0) {

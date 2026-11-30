@@ -18,6 +18,7 @@ import com.labs2077.civilization.core.models.Error
 import com.labs2077.civilization.core.models.GameState
 import com.labs2077.civilization.core.models.Unit
 import com.labs2077.civilization.core.models.UnitAbility
+import com.labs2077.civilization.core.models.findUnitById
 import com.labs2077.civilization.engine.Context
 import com.labs2077.civilization.engine.combat.DamageCalculator
 import com.labs2077.civilization.engine.dispatch.CommandHandler
@@ -32,9 +33,9 @@ internal class AttackUnitCommandHandler(
 ) : CommandHandler<AttackUnitCommand> {
 
     override fun handle(command: AttackUnitCommand): Result<List<Event>, Error> {
-        val attacker = state.findUnitById(command.unitId)
+        val attacker = state.findUnitById(command.unitId) //
             ?: return Result.Error(UnitNotFoundError(command.unitId))
-        val target = state.findUnitById(command.targetId)
+        val target = state.findUnitById(command.targetId) //
             ?: return Result.Error(UnitNotFoundError(command.targetId))
 
         validate(attacker, target)?.let { error ->
@@ -50,7 +51,7 @@ internal class AttackUnitCommandHandler(
             target.takeDamage(
                 damageCalculator.attackDamage(
                     attacker.definition,
-                    target.definition
+                    target.definition,
                 )
             )
         )
@@ -66,7 +67,7 @@ internal class AttackUnitCommandHandler(
                 attacker.takeDamage(
                     damageCalculator.counterAttackDamage(
                         target.definition,
-                        attacker.definition
+                        attacker.definition,
                     )
                 )
             )
@@ -115,7 +116,7 @@ internal class AttackUnitCommandHandler(
                 attacker.id,
                 target.id,
                 distance,
-                definition.attackRange
+                definition.attackRange,
             )
         }
 
@@ -135,9 +136,15 @@ internal class AttackUnitCommandHandler(
     private fun canCounterAttack(defender: Unit, attacker: Unit): Boolean {
         val definition = defender.definition
 
-        return defender.isAlive
-                && UnitAbility.ATTACK in definition.abilities
-                && defender.position.distanceTo(attacker.position) <= definition.attackRange
+        if (!defender.isAlive) {
+            return false
+        }
+        if (UnitAbility.ATTACK !in definition.abilities) {
+            return false
+        }
+
+        val distance = defender.position.distanceTo(attacker.position)
+        return distance <= definition.attackRange
     }
 
     private fun destroy(unit: Unit, destroyedBy: Unit): UnitDestroyedEvent {

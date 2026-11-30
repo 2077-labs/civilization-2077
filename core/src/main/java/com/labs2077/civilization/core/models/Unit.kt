@@ -74,23 +74,33 @@ class Unit(
         hasAttackedThisTurn = true
     }
 
-    fun moveTo(destination: Hexagon, cost: Double): List<Event> {
-        require(destination in position.neighbors()) {
-            "Miejsce docelowe znajduje się zbyt daleko jednostki: $id (cel = $destination)."
-        }
-        require(movement - cost >= 0) {
-            "Jednostka posiada niewystarczającą ilość punków ruchu: $id (jest = $movement, wymagane = $cost)."
-        }
-
+    fun moveTo(destination: Hexagon): List<Event> {
         val source = position
 
         position = destination
-        movement -= cost
         hasMovedThisTurn = true
 
         return listOf(
             UnitMovedEvent(id, source, destination),
-            UnitMovementUpdatedEvent(id, movement),
+        )
+    }
+
+    fun hasEnoughMovementPoints(amount: Double): Boolean {
+        return movement >= amount
+    }
+
+    fun deductMovementPoints(amount: Double): List<Event> {
+        require(amount >= 0) {
+            "Koszt punktów ruchu musi być dodatni: $amount."
+        }
+        require(hasEnoughMovementPoints(amount)) {
+            "Jednostka posiada niewystarczającą ilość punków ruchu: $id (jest = $movement, wymagane = $amount)."
+        }
+
+        movement -= amount
+
+        return listOf(
+            UnitMovementUpdatedEvent(id, movement)
         )
     }
 }

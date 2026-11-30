@@ -7,10 +7,15 @@ data class CityResources(
         food = food + other.food,
     )
 
+    operator fun minus(other: CityResources) = CityResources(
+        food = food - other.food,
+    )
+
     operator fun compareTo(other: CityResources): Int {
         return food - other.food
     }
 
-    val isNegative: Boolean
-        get() = food < 0
+    fun isNegative(): Boolean {
+        return food < 0
+    }
 }

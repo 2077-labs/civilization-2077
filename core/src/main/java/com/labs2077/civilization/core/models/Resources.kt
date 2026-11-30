@@ -48,4 +48,15 @@ data class Resources(
         cityResources: CityResources,
         civilizationResources: CivilizationResources,
     ): Boolean = missingFrom(cityResources, civilizationResources).isEmpty
+
+    val civilization: CivilizationResources
+        get() = CivilizationResources(
+            crystals = crystals,
+            metals = metals,
+        )
+
+    val city: CityResources
+        get() = CityResources(
+            food = food,
+        )
 }

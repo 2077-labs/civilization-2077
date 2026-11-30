@@ -104,7 +104,8 @@ class MoveUnitCommandHandlerTests {
                     passableTerrain
                 }
                 Terrain(definition, position)
-            }),
+            },
+        ),
         players = listOf(
             ownedCivilization.player,
             enemyCivilization.player,
