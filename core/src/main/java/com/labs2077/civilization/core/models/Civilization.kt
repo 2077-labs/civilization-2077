@@ -1,5 +1,8 @@
 package com.labs2077.civilization.core.models
 
+import com.labs2077.civilization.core.api.Event
+import com.labs2077.civilization.core.api.events.CivilizationResourcesChangedEvent
+import com.labs2077.civilization.core.api.events.UnitSpawnedEvent
 import kotlin.uuid.Uuid
 
 @JvmInline
@@ -66,11 +69,39 @@ class Civilization(
         _units[unit.id] = unit
     }
 
-    fun remove(cityId: CityId) {
-        _cities.remove(cityId)
+    fun remove(unitId: UnitId) {
+        // TODO: Civilization.destroyUnit(): List<Event>
+        _units.remove(unitId)
     }
 
-    fun remove(unitId: UnitId) {
-        _units.remove(unitId)
+    fun hasEnoughResources(amount: CivilizationResources): Boolean {
+        return !(resources - amount).isNegative()
+    }
+
+    fun deduceResources(amount: CivilizationResources): List<Event> {
+        require(!amount.isNegative()) {
+            "Ilość zasobów cywilizacji do odjęcia nie może być ujemna: $amount."
+        }
+        require(hasEnoughResources(amount)) {
+            "Cywilizacja nie posiada wystarczająco dużo zasobów: $amount (obecnie=$resources)."
+        }
+
+        resources -= amount
+
+        return listOf(
+            CivilizationResourcesChangedEvent(id, resources),
+        )
+    }
+
+    fun countUnitsOfType(typeId: UnitDefinitionId): Int {
+        return _units.values.count { it.definition.id == typeId }
+    }
+
+    fun spawnUnit(unit: Unit): List<Event> {
+        add(unit)
+
+        return listOf(
+            UnitSpawnedEvent(unit.id, unit.position),
+        )
     }
 }
