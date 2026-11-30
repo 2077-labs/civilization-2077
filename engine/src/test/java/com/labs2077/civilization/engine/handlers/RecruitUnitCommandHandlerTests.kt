@@ -14,35 +14,24 @@ import com.labs2077.civilization.core.api.events.CityResourcesChangedEvent
 import com.labs2077.civilization.core.api.events.CivilizationResourcesChangedEvent
 import com.labs2077.civilization.core.api.events.UnitSpawnedEvent
 import com.labs2077.civilization.core.common.Result
-import com.labs2077.civilization.core.models.BuildingDefinition
-import com.labs2077.civilization.core.models.BuildingDefinitionId
-import com.labs2077.civilization.core.models.BuildingRuleset
 import com.labs2077.civilization.core.models.City
-import com.labs2077.civilization.core.models.CityLevelDefinition
-import com.labs2077.civilization.core.models.CityLevelDefinitionId
-import com.labs2077.civilization.core.models.CityLevelRuleset
 import com.labs2077.civilization.core.models.CityResources
 import com.labs2077.civilization.core.models.Civilization
 import com.labs2077.civilization.core.models.CivilizationResources
-import com.labs2077.civilization.core.models.Color
 import com.labs2077.civilization.core.models.Error
 import com.labs2077.civilization.core.models.GameState
 import com.labs2077.civilization.core.models.Hexagon
 import com.labs2077.civilization.core.models.HexagonGrid
-import com.labs2077.civilization.core.models.Player
 import com.labs2077.civilization.core.models.Resources
 import com.labs2077.civilization.core.models.Terrain
-import com.labs2077.civilization.core.models.TerrainDefinition
-import com.labs2077.civilization.core.models.TerrainDefinitionId
 import com.labs2077.civilization.core.models.TerrainMap
-import com.labs2077.civilization.core.models.TerrainProduction
-import com.labs2077.civilization.core.models.TerrainRuleset
 import com.labs2077.civilization.core.models.Unit
 import com.labs2077.civilization.core.models.UnitDefinition
 import com.labs2077.civilization.core.models.UnitDefinitionId
-import com.labs2077.civilization.core.models.UnitRuleset
-import com.labs2077.civilization.engine.Context
-import com.labs2077.civilization.engine.Rules
+import com.labs2077.civilization.engine.handlers.shared.Definitions
+import com.labs2077.civilization.engine.handlers.shared.createCivilization
+import com.labs2077.civilization.engine.handlers.shared.createContext
+import com.labs2077.civilization.engine.handlers.shared.createRules
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
@@ -61,62 +50,23 @@ class RecruitUnitCommandHandlerTests {
 
     private val ownedCivilization = createCivilization()
     private val enemyCivilization = createCivilization()
+    private val context = createContext(ownedCivilization)
 
-    private val context = Context(
-        player = ownedCivilization.player,
-        civilization = ownedCivilization,
-    )
-
-    private val buildingDefinition = BuildingDefinition(
-        id = BuildingDefinitionId("default-building"),
-        displayName = "Default Building",
-        cost = Resources(),
-    )
-
-    private val cityLevelDefinition = CityLevelDefinition(
-        id = CityLevelDefinitionId("default-level"),
-        level = 1,
-        centerProduction = Resources(),
-        maximumCityRadius = 1,
-        maximumTerritorySize = 6,
-    )
-
-    private val terrainDefinition = TerrainDefinition(
-        id = TerrainDefinitionId("passable-terrain"),
-        displayName = "Passable Terrain",
-        passable = true,
-        movementCost = 1.0,
-        production = TerrainProduction.Fixed(
-            resources = Resources(),
-        ),
-    )
-
-    private val simpleUnitDefinition = UnitDefinition(
-        id = UnitDefinitionId(value = "default-unit"),
-        displayName = "Default Unit",
-        attack = 1,
-        defense = 1,
-        health = 1,
-        movement = 1.0,
-        vision = 1,
-        cost = Resources(),
-    )
-
-    private val unitDefinitionWithRequiredBuildings = simpleUnitDefinition.copy(
+    private val unitDefinitionWithRequiredBuildings = Definitions.unit.copy(
         id = UnitDefinitionId(value = "demanding-unit"),
         displayName = "Demanding Unit",
         requiredBuildingTypeIds = setOf(
-            buildingDefinition.id,
+            Definitions.building.id,
         ),
     )
 
-    private val singletonUnitDefinition = simpleUnitDefinition.copy(
+    private val singletonUnitDefinition = Definitions.unit.copy(
         id = UnitDefinitionId(value = "singleton-unit"),
         displayName = "Singleton Unit",
         limitPerCivilization = 1,
     )
 
-    private val costlyUnitDefinition = simpleUnitDefinition.copy(
+    private val costlyUnitDefinition = Definitions.unit.copy(
         id = UnitDefinitionId(value = "costly-unit"),
         displayName = "Costly Unit",
         cost = Resources(food = 10, crystals = 10, metals = 10),
@@ -125,7 +75,7 @@ class RecruitUnitCommandHandlerTests {
     private val state = GameState(
         map = TerrainMap(
             tiles = HexagonGrid.create(MAP_WIDTH, MAP_HEIGHT) { position ->
-                Terrain(terrainDefinition, position)
+                Terrain(Definitions.terrain, position)
             },
         ),
         players = listOf(
@@ -138,18 +88,12 @@ class RecruitUnitCommandHandlerTests {
         ),
     )
 
-    private val rules = Rules(
-        unitRuleset = UnitRuleset(
-            listOf(
-                simpleUnitDefinition,
-                unitDefinitionWithRequiredBuildings,
-                singletonUnitDefinition,
-                costlyUnitDefinition,
-            )
-        ),
-        buildingRuleset = BuildingRuleset(listOf(buildingDefinition)),
-        cityLevelRuleset = CityLevelRuleset(listOf(cityLevelDefinition)),
-        terrainRuleset = TerrainRuleset(listOf(terrainDefinition)),
+    private val rules = createRules(
+        units = listOf(
+            unitDefinitionWithRequiredBuildings,
+            singletonUnitDefinition,
+            costlyUnitDefinition,
+        )
     )
 
     @Nested
@@ -159,7 +103,7 @@ class RecruitUnitCommandHandlerTests {
         fun `given city does not exist then return CityNotFoundError`() {
             val city = createCity()
 
-            val error = assertRecruitmentFailsWith<CityNotFoundError>(simpleUnitDefinition, city)
+            val error = assertRecruitmentFailsWith<CityNotFoundError>(Definitions.unit, city)
 
             Assertions.assertEquals(city.id, error.cityId)
         }
@@ -168,7 +112,7 @@ class RecruitUnitCommandHandlerTests {
         fun `given city controlled by another civilization then return CityNotOwnedError`() {
             val city = createAndAddCity(civilization = enemyCivilization)
 
-            val error = assertRecruitmentFailsWith<CityNotOwnedError>(simpleUnitDefinition, city)
+            val error = assertRecruitmentFailsWith<CityNotOwnedError>(Definitions.unit, city)
 
             Assertions.assertEquals(city.id, error.cityId)
         }
@@ -179,7 +123,7 @@ class RecruitUnitCommandHandlerTests {
     inner class UnitDefinitionValidation {
         @Test
         fun `given unit definition does not exist then return UnitDefinitionNotFoundError`() {
-            val unitDefinition = simpleUnitDefinition.copy(
+            val unitDefinition = Definitions.unit.copy(
                 id = UnitDefinitionId("inexistent-unit"),
                 displayName = "Inexistent Unit",
             )
@@ -284,17 +228,17 @@ class RecruitUnitCommandHandlerTests {
                 position = CENTER_TILE,
             )
             val blocking = createAndAddUnit(
-                simpleUnitDefinition,
+                Definitions.unit,
                 civilization = ownedCivilization,
                 position = city.position,
             )
 
             val error = assertRecruitmentFailsWith<SpawnUnitPositionOccupiedError>(
-                simpleUnitDefinition, city,
+                Definitions.unit, city,
             )
 
             assertAll(
-                { Assertions.assertEquals(error.unitDefinitionId, simpleUnitDefinition.id) },
+                { Assertions.assertEquals(error.unitDefinitionId, Definitions.unit.id) },
                 { Assertions.assertEquals(error.destination, blocking.position) },
                 { Assertions.assertEquals(error.unitIds, listOf(blocking.id)) },
             )
@@ -308,7 +252,7 @@ class RecruitUnitCommandHandlerTests {
         fun `then emit UnitSpawnedEvent`() {
             val city = createAndAddCity(civilization = ownedCivilization)
 
-            val events = assertRecruitmentSucceeds(simpleUnitDefinition, city)
+            val events = assertRecruitmentSucceeds(Definitions.unit, city)
 
             val spawnedEvent = events.firstOrNull { it is UnitSpawnedEvent } as? UnitSpawnedEvent
 
@@ -364,18 +308,13 @@ class RecruitUnitCommandHandlerTests {
 
     }
 
-    private fun createCivilization() = Civilization(
-        player = Player(),
-        color = Color(0x0),
-    )
-
     private fun createCity(
         civilization: Civilization = ownedCivilization,
         position: Hexagon = CENTER_TILE,
     ) = City(
         civilization = civilization,
         name = "Created City",
-        level = cityLevelDefinition,
+        level = Definitions.level,
         position = position,
     )
 
