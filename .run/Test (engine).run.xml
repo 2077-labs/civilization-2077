@@ -1,0 +1,12 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Test (engine)" type="JUnit" factoryName="JUnit">
+    <module name="civilization.engine.test" />
+    <option name="PACKAGE_NAME" value="com.labs2077.civilization.engine" />
+    <option name="MAIN_CLASS_NAME" value="" />
+    <option name="METHOD_NAME" value="" />
+    <option name="TEST_OBJECT" value="package" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>
