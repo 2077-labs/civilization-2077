@@ -125,7 +125,7 @@ class City(
     }
 
     /** Odejmuje miastu zasoby, jednocześnie generując zdarzenia. */
-    fun deduceResources(amount: CityResources): List<Event> {
+    fun deductResources(amount: CityResources): List<Event> {
         require(!amount.isNegative()) {
             "Ilość zasobów miasta do odjęcia nie może być ujemna: $amount."
         }

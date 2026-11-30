@@ -78,7 +78,7 @@ class Civilization(
         return !(resources - amount).isNegative()
     }
 
-    fun deduceResources(amount: CivilizationResources): List<Event> {
+    fun deductResources(amount: CivilizationResources): List<Event> {
         require(!amount.isNegative()) {
             "Ilość zasobów cywilizacji do odjęcia nie może być ujemna: $amount."
         }
