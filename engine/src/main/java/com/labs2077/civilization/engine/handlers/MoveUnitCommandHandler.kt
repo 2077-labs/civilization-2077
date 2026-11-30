@@ -28,9 +28,6 @@ internal class MoveUnitCommandHandler(val context: Context, val state: GameState
         if (unit == null) {
             return Result.Error(UnitNotFoundError(command.unitId))
         }
-        if (unit.civilization.id != context.civilization.id) {
-            return Result.Error(UnitNotOwnedError(unit.id))
-        }
 
         val destination = command.destination
 
@@ -43,6 +40,11 @@ internal class MoveUnitCommandHandler(val context: Context, val state: GameState
     }
 
     private fun validate(unit: Unit, destination: Hexagon): Error? {
+        // Cywilizacja musi kontrolować jednostkę.
+        if (unit.civilization.id != context.civilization.id) {
+            return UnitNotOwnedError(unit.id)
+        }
+
         // Zakładamy, że jednostka może wykonywać ruch tylko o jedno pole w wybranym kierunku.
         if (unit.position.distanceTo(destination) != 1) {
             return MoveUnitDestinationTooFarAwayError(unit.id, destination)

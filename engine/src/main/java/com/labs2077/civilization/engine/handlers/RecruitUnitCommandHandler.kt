@@ -27,17 +27,14 @@ internal class RecruitUnitCommandHandler(
 ) : CommandHandler<RecruitUnitCommand> {
 
     override fun handle(command: RecruitUnitCommand): Result<List<Event>, Error> {
-        val city = state.findCityById(command.cityId)
         val definition = rules.unitRuleset.definitions[command.typeId]
+        val city = state.findCityById(command.cityId)
 
-        if (city == null) {
-            return Result.Error(CityNotFoundError(command.cityId))
-        }
-        if (city.civilization.id != context.civilization.id) {
-            return Result.Error(CityNotOwnedError(city.id))
-        }
         if (definition == null) {
             return Result.Error(UnitDefinitionNotFoundError(command.typeId))
+        }
+        if (city == null) {
+            return Result.Error(CityNotFoundError(command.cityId))
         }
 
         validate(definition, city)?.let { error ->
@@ -49,6 +46,11 @@ internal class RecruitUnitCommandHandler(
     }
 
     private fun validate(definition: UnitDefinition, city: City): Error? {
+        // Cywilizacja musi kontrolować miasto.
+        if (city.civilization.id != context.civilization.id) {
+            return CityNotOwnedError(city.id, city.civilization.id)
+        }
+
         // Wszystkie wymagane budynki muszą być wybudowane.
         if (!city.hasAllBuildingsOfType(definition.requiredBuildingTypeIds)) {
             return RequiredBuildingsNotPresentError(city.id, definition.requiredBuildingTypeIds)
