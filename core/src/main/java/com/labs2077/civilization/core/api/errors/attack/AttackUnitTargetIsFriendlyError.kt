@@ -1,5 +1,3 @@
-@file:Suppress("CanBeParameter")
-
 package com.labs2077.civilization.core.api.errors
 
 import com.labs2077.civilization.core.models.Error
