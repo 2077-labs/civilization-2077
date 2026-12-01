@@ -1,5 +1,8 @@
 package com.labs2077.civilization.core.models
 
+import com.labs2077.civilization.core.api.Event
+import com.labs2077.civilization.core.api.events.BuildingConstructedEvent
+import com.labs2077.civilization.core.api.events.CityResourcesChangedEvent
 import kotlin.uuid.Uuid
 
 @JvmInline
@@ -42,7 +45,7 @@ class City(
 
     var resources: CityResources = CityResources()
         set(value) {
-            require(!value.isNegative) {
+            require(!value.isNegative()) {
                 "Zasoby miasta muszą być nieujemne: $value."
             }
             field = value
@@ -56,7 +59,7 @@ class City(
         this.resources = resources
 
         // TODO: Check if city territory is consistent (does not have gaps).
-        buildings.forEach(::add)
+        buildings.forEach(::addBuilding)
     }
 
     val territory: Set<Hexagon> get() = _territory.toSet()
@@ -78,19 +81,6 @@ class City(
         _territory.add(land)
     }
 
-    fun add(building: Building) {
-        require(building.city.id == this.id) {
-            "Budynek należy do innego miasta: ${building.city.id}."
-        }
-        require(building.id !in _buildings) {
-            "Budynek należy już do miasta: ${building.id}."
-        }
-        require(!hasBuildingOfType(building.definition.id)) {
-            "Budynek tego typu należy już do miasta: ${building.definition.id}."
-        }
-        _buildings[building.id] = building
-    }
-
     /** Sprawdza, czy możliwy jest awans na kolejny poziom miasta na postawie zgromadzonej żywności. */
     fun canLevelUp(): Boolean {
         return (level.levelUpRequirement ?: return false) < resources
@@ -106,9 +96,75 @@ class City(
         return _buildings.values.any { it.definition.id == type }
     }
 
+    /** Sprawdza, czy miasto zawiera wszystkie budynki wskazanych typów. */
+    fun hasAllBuildingsOfType(requiredTypes: Collection<BuildingDefinitionId>): Boolean {
+        val missingBuildingTypes = requiredTypes.toSet() - getBuildingTypes()
+        return missingBuildingTypes.isEmpty()
+    }
+
     /** Sprawdza, czy miasto zawiera budynki posiadające daną funkcjonalność. */
     fun hasBuildingWithFeature(feature: BuildingFeature): Boolean {
         return _buildings.values.any { feature in it.definition.features }
+    }
+
+    /** Sprawdza, czy miasto posiada nie mniej niż wskazaną ilość zasobów. */
+    fun hasEnoughResources(amount: CityResources): Boolean {
+        return !(resources - amount).isNegative()
+    }
+
+    /** Odejmuje miastu zasoby, jednocześnie generując zdarzenia. */
+    fun deductResources(amount: CityResources): List<Event> {
+        require(!amount.isNegative()) {
+            "Ilość zasobów miasta do odjęcia nie może być ujemna: $amount."
+        }
+        require(hasEnoughResources(amount)) {
+            "Miasto nie posiada wystarczająco dużo zasobów: $amount (obecnie=$resources)."
+        }
+
+        resources -= amount
+
+        return listOf(
+            CityResourcesChangedEvent(id, resources),
+        )
+    }
+
+    /** Dodaje do miasta budynek. */
+    private fun addBuilding(building: Building) {
+        require(building.city.id == this.id) {
+            "Budynek należy do innego miasta: ${building.city.id}."
+        }
+        require(building.id !in _buildings) {
+            "Budynek należy już do miasta: ${building.id}."
+        }
+        require(!hasBuildingOfType(building.definition.id)) {
+            "Budynek tego typu należy już do miasta: ${building.definition.id}."
+        }
+
+        _buildings[building.id] = building
+    }
+
+    /** Buduje w mieście budynek. */
+    fun constructBuilding(building: Building): List<Event> {
+        addBuilding(building)
+
+        return listOf(
+            BuildingConstructedEvent(building.id, this.id)
+        )
+    }
+
+    /**
+     * Oblicza łączny przychód zasobów miasta na turę
+     * (produkcja centurm miasta + produkcja pól terytorium z uwzględnieniem efektów budynków).
+     */
+    fun calculateProduction(map: TerrainMap): Resources {
+        val buildingTypes = getBuildingTypes()
+        val tilesProduction = territory
+            // Z centralnego pola miasta nie pobiera się produkcji, ponieważ jest ona już uwzględniona w produkcji miasta.
+            .filter { it != position }
+            .fold(Resources()) { acc, hex ->
+                acc + map.tiles[hex].definition.production.calculateProduction(buildingTypes)
+            }
+        return level.centerProduction + tilesProduction
     }
 
     /** Sprawdza, czy wskazany kawałek ziemi graniczy z terytorium miasta. */

@@ -7,7 +7,7 @@
       "maxHp": 10,
       "attack": 2,
       "defense": 1,
-      "movement": 4,
+      "movement": 8,
       "vision": 4,
       "attackRange": 1,
       "cost": {
@@ -30,7 +30,7 @@
       "maxHp": 18,
       "attack": 5,
       "defense": 4,
-      "movement": 2,
+      "movement": 4,
       "vision": 2,
       "attackRange": 1,
       "cost": {
@@ -53,7 +53,7 @@
       "maxHp": 16,
       "attack": 6,
       "defense": 3,
-      "movement": 2,
+      "movement": 4,
       "vision": 2,
       "attackRange": 2,
       "cost": {
@@ -78,7 +78,7 @@
       "maxHp": 30,
       "attack": 8,
       "defense": 6,
-      "movement": 4,
+      "movement": 8,
       "vision": 2,
       "attackRange": 1,
       "cost": {
@@ -90,6 +90,7 @@
         "metals": 0,
         "crystals": 0
       },
+      "armored": true,
       "abilities": [
         "ATTACK"
       ],
@@ -103,7 +104,7 @@
       "maxHp": 15,
       "attack": 14,
       "defense": 1,
-      "movement": 2,
+      "movement": 4,
       "vision": 2,
       "attackRange": 3,
       "cost": {
@@ -115,6 +116,7 @@
         "metals": 0,
         "crystals": 1
       },
+      "armored": true,
       "abilities": [
         "ATTACK"
       ],
@@ -130,7 +132,7 @@
       "maxHp": 38,
       "attack": 10,
       "defense": 9,
-      "movement": 3,
+      "movement": 6,
       "vision": 2,
       "attackRange": 1,
       "cost": {
@@ -138,6 +140,7 @@
         "food": 0,
         "crystals": 20
       },
+      "armored": true,
       "upkeep": {
         "metals": 0,
         "crystals": 1
@@ -156,7 +159,7 @@
       "maxHp": 80,
       "attack": 18,
       "defense": 14,
-      "movement": 2,
+      "movement": 4,
       "vision": 3,
       "attackRange": 1,
       "cost": {
@@ -164,6 +167,7 @@
         "food": 0,
         "crystals": 60
       },
+      "armored": true,
       "upkeep": {
         "metals": 0,
         "crystals": 2
@@ -182,7 +186,7 @@
       "maxHp": 10,
       "attack": 0,
       "defense": 1,
-      "movement": 2,
+      "movement": 4,
       "vision": 2,
       "attackRange": 0,
       "cost": {

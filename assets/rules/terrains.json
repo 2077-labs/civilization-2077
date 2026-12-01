@@ -5,7 +5,7 @@
       "id": "water",
       "displayName": "Woda",
       "passable": false,
-      "movementCost": 1.0,
+      "movementCost": 2,
       "production": {
         "type": "fixed",
         "resources": {
@@ -19,7 +19,7 @@
       "id": "desert",
       "displayName": "Pustynia",
       "passable": true,
-      "movementCost": 1.0,
+      "movementCost": 2,
       "production": {
         "type": "fixed",
         "resources": {
@@ -33,7 +33,7 @@
       "id": "scrapyard",
       "displayName": "Złomowisko",
       "passable": true,
-      "movementCost": 1.5,
+      "movementCost": 3,
       "production": {
         "type": "fixed",
         "resources": {
@@ -47,7 +47,7 @@
       "id": "old_city_ruins",
       "displayName": "Ruiny starego miasta",
       "passable": true,
-      "movementCost": 1.5,
+      "movementCost": 3,
       "production": {
         "type": "fixed",
         "resources": {
@@ -61,7 +61,7 @@
       "id": "crystal_mountains",
       "displayName": "Kryształowe góry",
       "passable": true,
-      "movementCost": 2.0,
+      "movementCost": 4,
       "production": {
         "type": "fixed",
         "resources": {
@@ -75,7 +75,7 @@
       "id": "toxic_swamp",
       "displayName": "Toksyczne bagna",
       "passable": true,
-      "movementCost": 2.0,
+      "movementCost": 4,
       "production": {
         "type": "fixed",
         "resources": {
@@ -89,7 +89,7 @@
       "id": "radiation_zone",
       "displayName": "Strefa radiacji",
       "passable": true,
-      "movementCost": 1.5,
+      "movementCost": 3,
       "production": {
         "type": "building_modifiers",
         "baseResources": {

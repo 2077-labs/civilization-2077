@@ -1,4 +1,3 @@
-
 package com.Labs2077.civgame.client.screens
 
 import com.Labs2077.civgame.CivGame
@@ -130,7 +129,8 @@ class MenuScreen(
                 // Zablokowane miejsce - wyszarzone.
                 playerPanel.add(
                     label("GRACZ ${player + 1}", color = Color.GRAY)
-                ).center()
+                )
+                    .center()
             }
 
             playersGrid.add(playerPanel)
@@ -271,14 +271,15 @@ class MenuScreen(
                 ),
                 cities = emptyList(),
                 units = emptyList(),
-                resources = CivilizationResources(),
+                resources = CivilizationResources()
             )
         }
 
         game.assets.startGame(civilizations)
 
         val requiredAssets = game.unitRuleset.definitions.mapValues { (_, unitType) ->
-            unitType.requiredAnimations().map { it.id }
+            unitType.requiredAnimations()
+                .map { it.id }
         }
 
         val missingAssets = game.assets.missingArt(requiredAssets)

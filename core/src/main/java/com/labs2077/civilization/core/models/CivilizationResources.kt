@@ -9,6 +9,12 @@ data class CivilizationResources(
         metals = metals + other.metals,
     )
 
-    val isNegative: Boolean
-        get() = crystals < 0 || metals < 0
+    operator fun minus(other: CivilizationResources) = CivilizationResources(
+        crystals = crystals - other.crystals,
+        metals = metals - other.metals,
+    )
+
+    fun isNegative(): Boolean {
+        return crystals < 0 || metals < 0
+    }
 }

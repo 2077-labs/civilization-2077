@@ -1,6 +1,7 @@
 package com.labs2077.civilization.core.models
 
 import com.labs2077.civilization.core.api.Event
+import com.labs2077.civilization.core.api.events.UnitDamagedEvent
 import com.labs2077.civilization.core.api.events.UnitMovedEvent
 import com.labs2077.civilization.core.api.events.UnitMovementUpdatedEvent
 import kotlin.uuid.Uuid
@@ -16,7 +17,7 @@ class Unit(
     val civilization: Civilization,
     position: Hexagon,
     health: Int = definition.health,
-    movement: Double = definition.movement,
+    movement: Int = definition.movement,
 ) {
     var position: Hexagon = position
         private set
@@ -26,9 +27,9 @@ class Unit(
             field = value.coerceIn(0..definition.health)
         }
 
-    var movement: Double = 0.0
+    var movement: Int = 0
         private set(value) {
-            field = value.coerceIn(0.0..definition.movement)
+            field = value.coerceIn(0..definition.movement)
         }
 
     init {
@@ -45,23 +46,61 @@ class Unit(
     val isAlive: Boolean
         get() = health > 0
 
-    fun moveTo(destination: Hexagon, cost: Double): List<Event> {
-        require(destination in position.neighbors()) {
-            "Miejsce docelowe znajduje się zbyt daleko jednostki: $id (cel = $destination)."
+    /**
+     * Zadaje jednostce obrażenia. Punkty życia nie spadają poniżej zera,
+     * a zdarzenie zawiera faktycznie zadane obrażenia.
+     *
+     * !!!Usunięcie zniszczonej jednostki z cywilizacji należy do obsługi polecenia!!!
+     */
+    fun takeDamage(damage: Int): List<Event> {
+        require(damage >= 0) {
+            "Obrażenia muszą być nieujemne: $damage."
         }
-        require(movement - cost >= 0) {
-            "Jednostka posiada niewystarczającą ilość punków ruchu: $id (jest = $movement, wymagane = $cost)."
+        require(isAlive) {
+            "Jednostka została już zniszczona: $id."
         }
 
+        val healthBefore = health
+
+        health -= damage
+
+        return listOf(
+            UnitDamagedEvent(id, healthBefore - health, health),
+        )
+    }
+
+    /** Oznacza, że jednostka wykonała w tej turze atak. */
+    fun markAttacked() {
+        hasAttackedThisTurn = true
+    }
+
+    fun moveTo(destination: Hexagon): List<Event> {
         val source = position
 
         position = destination
-        movement -= cost
         hasMovedThisTurn = true
 
         return listOf(
             UnitMovedEvent(id, source, destination),
-            UnitMovementUpdatedEvent(id, movement),
+        )
+    }
+
+    fun hasEnoughMovementPoints(amount: Int): Boolean {
+        return movement >= amount
+    }
+
+    fun deductMovementPoints(amount: Int): List<Event> {
+        require(amount >= 0) {
+            "Koszt punktów ruchu musi być dodatni: $amount."
+        }
+        require(hasEnoughMovementPoints(amount)) {
+            "Jednostka posiada niewystarczającą ilość punków ruchu: $id (jest = $movement, wymagane = $amount)."
+        }
+
+        movement -= amount
+
+        return listOf(
+            UnitMovementUpdatedEvent(id, movement)
         )
     }
 }

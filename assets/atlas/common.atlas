@@ -571,35 +571,35 @@ icon_building_barracks
   orig: 48, 48
   offset: 0, 0
   index: -1
-icon_building_factory
+icon_building_deep_vault
   rotate: false
   xy: 1091, 109
   size: 48, 48
   orig: 48, 48
   offset: 0, 0
   index: -1
-icon_building_fusion
+icon_building_fabricator
   rotate: false
   xy: 1141, 109
   size: 48, 48
   orig: 48, 48
   offset: 0, 0
   index: -1
-icon_building_lab
+icon_building_fusion_generator
   rotate: false
   xy: 1191, 109
   size: 48, 48
   orig: 48, 48
   offset: 0, 0
   index: -1
-icon_building_radar
+icon_building_laboratory
   rotate: false
   xy: 913, 77
   size: 48, 48
   orig: 48, 48
   offset: 0, 0
   index: -1
-icon_building_vault
+icon_building_radar
   rotate: false
   xy: 963, 77
   size: 48, 48
