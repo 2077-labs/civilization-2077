@@ -17,6 +17,8 @@ import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener
 import com.badlogic.gdx.utils.Scaling
 import com.labs2077.civilization.client.Client
 import com.labs2077.civilization.core.api.Command
+import com.labs2077.civilization.core.api.commands.ConstructBuildingCommand
+import com.labs2077.civilization.core.api.commands.RecruitUnitCommand
 import com.labs2077.civilization.core.common.Result
 import com.labs2077.civilization.core.models.City
 import com.labs2077.civilization.core.models.CivilizationResources
@@ -251,7 +253,10 @@ class CityWindow(
             isDisabled = offer.availability != Availability.Available
             pad(8f, 16f, 8f, 16f)
             onTap {
-                // TODO: Wysłanie komendy budowy budynku do silnika
+                dispatchAndRefresh(
+                    ConstructBuildingCommand(def.id, city.id),
+                    "Zbudowano budynek ${def.displayName} w mieście ${city.name}.",
+                )
             }
         }
 
@@ -327,7 +332,10 @@ class CityWindow(
             isDisabled = offer.availability != Availability.Available
             pad(8f, 16f, 8f, 16f)
             onTap {
-                // TODO: Wysłanie komendy rekrutacji jednostki do silnika
+                dispatchAndRefresh(
+                    RecruitUnitCommand(def.id, city.id),
+                    "Zrekrutowano jednostkę ${def.displayName} w mieście ${city.name}.",
+                )
             }
         }
 

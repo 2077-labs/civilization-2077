@@ -316,6 +316,10 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             if (unitOnTile != selectedUnit) {
                 selectedUnit = unitOnTile
                 refreshHud()
+                return
+            }
+            if (cityOnTile != null) {
+                openCityWindow(cityOnTile)
             }
             return
         }
@@ -363,13 +367,21 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
 
     /** Otwiera modalne okno zarządzania wybranym miastem nad mapą. */
     private fun openCityWindow(city: City) {
+        // TODO: Odwoływanie się do aktualnego klienta w turze.
+        val client = clients.firstOrNull {
+            it.player.id == city.civilization.player.id
+        }
+        if (client == null) {
+            selectionLabel.setText("Nie znaleziono klienta dla miasta")
+            return
+        }
+
         closeCityWindow()
         val window = CityWindow(
             skin = skin,
             assets = game.assets,
             audio = game.gameAudio,
-            // TODO: docelowo klient będzie tworzony w silniku gry i przekazywany do ekranu, a nie tworzony w ekranie
-            client = clients.first(),
+            client = client,
             model = CityWindowModel(
                 buildingRuleset = game.buildingRuleset,
                 unitRuleset = game.unitRuleset
