@@ -13,6 +13,7 @@ import com.badlogic.gdx.utils.Array
 import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.Hexagon
 import com.labs2077.civilization.core.models.Terrain
+import com.labs2077.civilization.core.models.TerrainDefinitionId
 import com.labs2077.civilization.core.models.Unit
 import com.labs2077.civilization.core.models.UnitDefinitionId
 import kotlin.math.sqrt
@@ -27,6 +28,7 @@ class WorldRenderer(
     private val previousCityLevelFontColor = Color()
     private val cityLevelLayout = GlyphLayout()
     private val worldPosition = Vector2()
+    private val terrainShader = TerrainShader()
 
     /*
      * Cache animacji jednostek.
@@ -46,6 +48,9 @@ class WorldRenderer(
 
     // analogiczny cache animacji miast: (właściciel, poziom) -> animacja
     private val cityAnimations = mutableMapOf<Pair<CivilizationId, Int>, Animation<TextureRegion>>()
+
+    // Bufor do grupowania widocznych kafelków według typu terenu, żeby ograniczyć liczbę flushy.
+    private val visibleTilesByTerrain = mutableMapOf<TerrainDefinitionId, MutableList<Terrain>>()
 
     private companion object {
         const val TILE_TEXTURE_WIDTH_PX = 128f
@@ -85,6 +90,7 @@ class WorldRenderer(
         val sqrtOfThree = sqrt(3f)
         val tileWidth = sqrtOfThree * hexSize
         val tileHeight = 2f * hexSize
+        val pixelScale = tileWidth / TILE_TEXTURE_WIDTH_PX
 
         /*
             Oblicza połowę szerokości i wysokości obszaru,
@@ -103,56 +109,82 @@ class WorldRenderer(
         val cameraBottom = camera.position.y - halfHeight
         val cameraTop = camera.position.y + halfHeight
 
+        // Czyścimy listy z poprzedniej klatki bez alokowania nowych kolekcji.
+        visibleTilesByTerrain.values.forEach { it.clear() }
+
+        // Zbieramy wyłącznie widoczne kafleki i grupujemy je według typu terenu.
+        for (tile in tiles) {
+            val center = axialToWorld(tile.position, hexSize, worldPosition)
+            if (!isVisible(
+                    center.x,
+                    center.y,
+                    tileWidth,
+                    tileHeight,
+                    cameraLeft,
+                    cameraRight,
+                    cameraBottom,
+                    cameraTop
+                )
+            ) continue
+
+            visibleTilesByTerrain
+                .getOrPut(tile.definition.id) { mutableListOf() }
+                .add(tile)
+        }
+
         /*
         Przekazuje do SpriteBatch macierz kamery,
         dzięki której współrzędne obiektów podawane w świecie gry
         są poprawnie przekształcane do przestrzeni widoku.
         */
         batch.projectionMatrix = camera.combined
+        batch.shader = terrainShader.program
         batch.begin()
 
         try {
-            for (tile in tiles) {
-                // Zamiana współrzędnych heksa z axial na pozycję świata
-                val center = axialToWorld(tile.position, hexSize, worldPosition)
-
-                // Pomijanie niewidocznych kafelków
-                if (!isVisible(
-                        center.x,
-                        center.y,
-                        tileWidth,
-                        tileHeight,
-                        cameraLeft,
-                        cameraRight,
-                        cameraBottom,
-                        cameraTop
-                    )
-                ) {
-                    continue
-                }
+            for ((terrainId, groupTiles) in visibleTilesByTerrain) {
+                if (groupTiles.isEmpty()) continue
 
                 // Pobieranie odpowiedniej grafiki dla danego terenu
-                val region = assets.terrain(tile.definition.id)
+                val region = assets.terrain(terrainId)
+                val hexMask = HexMask.of(region)
                 // Wyznaczenie skali wysokości regionu tekstury do wysokości kafelka w świecie gry
                 val scale = tileHeight / region.regionHeight
                 // Na podstawie tej skali wiemy, jak duży obszar w świecie gry zajmie grafika
                 val drawW = region.regionWidth * scale
                 val drawH = region.regionHeight * scale
 
-                // Rysowanie grafiki na ekranie
-                batch.draw(
-                    HexMask.of(region),
-                    center.x - drawW / 2f,
-                    center.y - drawH / 2f,
-                    drawW,
-                    drawH
-                )
+                // Wyznaczenie rozmiaru jednego powtórzenia wzoru tekstury w jednostkach świata
+                val patternWorldWidth = region.regionWidth * pixelScale
+                val patternWorldHeight = region.regionHeight * pixelScale
+
+                // Przekazanie do shadera granic regionu w atlasie oraz skali wzoru dla bieżącego terenu
+                terrainShader.setRegion(region, patternWorldWidth, patternWorldHeight)
+
+                for (tile in groupTiles) {
+                    // Zamiana współrzędnych heksa z axial na pozycję świata
+                    val center = axialToWorld(tile.position, hexSize, worldPosition)
+
+                    // Rysowanie grafiki na ekranie
+                    batch.draw(
+                        hexMask,
+                        center.x - drawW / 2f,
+                        center.y - drawH / 2f,
+                        drawW,
+                        drawH
+                    )
+                }
+
+                // Opróżnienie bufora przed zmianą zmiennych uniform shadera dla kolejnego rodzaju terenu
+                batch.flush()
             }
         } finally {
             // Kończy rozpoczętą partię rysowania.
             // SpriteBatch opróżnia bufor zgromadzonych operacji rysowania
             // i przekazuje je do przetworzenia przez kartę graficzną.
             batch.end()
+            // Przywracamy domyślny shader dla kolejnych warstw (miasta, dekoracje, jednostki),
+            batch.shader = null
         }
     }
 
@@ -587,6 +619,7 @@ class WorldRenderer(
     fun dispose() {
         batch.dispose()
         cityBadgeRenderer.dispose()
+        terrainShader.dispose()
     }
 
     /**
