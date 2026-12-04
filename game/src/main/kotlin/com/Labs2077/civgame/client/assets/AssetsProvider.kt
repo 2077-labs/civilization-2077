@@ -17,6 +17,7 @@ interface AssetProvider {
     fun buildingIcon(id: String): TextureRegion
     fun resourceIcon(id: String): TextureRegion
     fun uiIcon(id: String): TextureRegion
+    fun uiFrames(id: String): Array<out TextureRegion>
     fun sound(sound: SfxId): Sound
     val uiFont: BitmapFont
 
