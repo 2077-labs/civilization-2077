@@ -1,7 +1,9 @@
 package com.labs2077.civilization.core.models
 
 import com.labs2077.civilization.core.api.Event
+import com.labs2077.civilization.core.api.events.CityFoundedEvent
 import com.labs2077.civilization.core.api.events.CivilizationResourcesChangedEvent
+import com.labs2077.civilization.core.api.events.UnitConsumedEvent
 import com.labs2077.civilization.core.api.events.UnitSpawnedEvent
 import kotlin.uuid.Uuid
 
@@ -78,6 +80,21 @@ class Civilization(
         return !(resources - amount).isNegative()
     }
 
+    fun countUnitsOfType(typeId: UnitDefinitionId): Int {
+        return _units.values.count { it.definition.id == typeId }
+    }
+
+    private fun removeUnit(unit: Unit) {
+        require(unit.civilization.id == id) {
+            "Jednostka należy do innej cywilizacji: ${unit.civilization.id}."
+        }
+        require(unit.id in _units) {
+            "Jednostka nie należy już do cywilizacji: ${unit.id}."
+        }
+
+        _units.remove(unit.id)
+    }
+
     fun deductResources(amount: CivilizationResources): List<Event> {
         require(!amount.isNegative()) {
             "Ilość zasobów cywilizacji do odjęcia nie może być ujemna: $amount."
@@ -93,15 +110,27 @@ class Civilization(
         )
     }
 
-    fun countUnitsOfType(typeId: UnitDefinitionId): Int {
-        return _units.values.count { it.definition.id == typeId }
-    }
-
     fun spawnUnit(unit: Unit): List<Event> {
         add(unit)
 
         return listOf(
             UnitSpawnedEvent(unit.id, unit.position),
+        )
+    }
+
+    fun foundCity(city: City): List<Event> {
+        add(city)
+
+        return listOf(
+            CityFoundedEvent(city.id, city.position)
+        )
+    }
+
+    fun consumeUnit(unit: Unit): List<Event> {
+        removeUnit(unit)
+
+        return listOf(
+            UnitConsumedEvent(unit.id, unit.position)
         )
     }
 }
