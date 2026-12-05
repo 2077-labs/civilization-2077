@@ -4,7 +4,7 @@ import com.labs2077.civilization.core.api.Event
 import com.labs2077.civilization.core.api.commands.MoveUnitCommand
 import com.labs2077.civilization.core.api.errors.MoveUnitDestinationNotPassableError
 import com.labs2077.civilization.core.api.errors.MoveUnitDestinationOccupiedError
-import com.labs2077.civilization.core.api.errors.MoveUnitDestinationOutOfBounds
+import com.labs2077.civilization.core.api.errors.MoveUnitDestinationOutOfBoundsError
 import com.labs2077.civilization.core.api.errors.MoveUnitDestinationTooFarAwayError
 import com.labs2077.civilization.core.api.errors.NotEnoughMovementPointsError
 import com.labs2077.civilization.core.api.errors.UnitNotFoundError
@@ -18,6 +18,7 @@ import com.labs2077.civilization.core.models.findUnitById
 import com.labs2077.civilization.core.models.findUnitsByPosition
 import com.labs2077.civilization.engine.Context
 import com.labs2077.civilization.engine.dispatch.CommandHandler
+import com.labs2077.civilization.engine.handlers.shared.isControlledBy
 
 internal class MoveUnitCommandHandler(val context: Context, val state: GameState) :
     CommandHandler<MoveUnitCommand> {
@@ -41,7 +42,7 @@ internal class MoveUnitCommandHandler(val context: Context, val state: GameState
 
     private fun validate(unit: Unit, destination: Hexagon): Error? {
         // Cywilizacja musi kontrolować jednostkę.
-        if (unit.civilization.id != context.civilization.id) {
+        if (!unit.isControlledBy(context.civilization)) {
             return UnitNotOwnedError(unit.id)
         }
 
@@ -54,7 +55,7 @@ internal class MoveUnitCommandHandler(val context: Context, val state: GameState
 
         // Jednostka nie może wejść na nieosiągalne pole
         if (!map.contains(destination)) {
-            return MoveUnitDestinationOutOfBounds(unit.id, destination)
+            return MoveUnitDestinationOutOfBoundsError(unit.id, destination)
         }
 
         val terrain = map[destination].definition
@@ -63,6 +64,7 @@ internal class MoveUnitCommandHandler(val context: Context, val state: GameState
             return MoveUnitDestinationNotPassableError(unit.id, destination, terrain.id)
         }
 
+        // Jednostka musi mieć wystarczająco dużo punktów ruchu.
         if (!unit.hasEnoughMovementPoints(terrain.movementCost)) {
             return NotEnoughMovementPointsError(unit.id, terrain.movementCost)
         }
