@@ -2,6 +2,7 @@ package com.Labs2077.civgame.client.ui
 
 import com.Labs2077.civgame.CivGame
 import com.Labs2077.civgame.client.assets.audio.AudioCue
+import com.Labs2077.civgame.client.assets.audio.GameAudio
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.InputMultiplexer
 import com.badlogic.gdx.Screen
@@ -156,7 +157,8 @@ abstract class UiScreen(protected val game: CivGame) : ScreenAdapter() {
             this.color = color
         }
 
-    protected fun playClick() = game.gameAudio.play(AudioCue.UI_CLICK, 0.6f)
+    protected fun playClick() =
+        game.gameAudio.play(AudioCue.UI_CLICK, GameAudio.DEFAULT_UI_CLICK_VOLUME)
 
     /**
      * Kliknięcie przycisku z dźwiękiem pod UI

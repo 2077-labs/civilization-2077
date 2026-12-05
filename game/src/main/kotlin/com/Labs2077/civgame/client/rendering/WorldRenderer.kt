@@ -1,24 +1,24 @@
 package com.Labs2077.civgame.client.rendering
 
 import com.Labs2077.civgame.client.assets.AssetProvider
+import com.Labs2077.civgame.client.combat.FloatingCombatText
 import com.Labs2077.civgame.client.decoration.DecorationId
 import com.Labs2077.civgame.client.rendering.camera.GameCamera
 import com.Labs2077.civgame.client.units.UnitAnimation
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.Animation
+import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.g2d.PolygonSpriteBatch
 import com.badlogic.gdx.graphics.g2d.TextureRegion
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.utils.Array
 import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.Hexagon
 import com.labs2077.civilization.core.models.Terrain
 import com.labs2077.civilization.core.models.TerrainDefinitionId
-import com.labs2077.civilization.core.models.Unit
 import com.labs2077.civilization.core.models.UnitDefinitionId
 import kotlin.math.sqrt
-import com.badlogic.gdx.graphics.g2d.GlyphLayout
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 
 class WorldRenderer(
     private val assets: AssetProvider
@@ -72,6 +72,10 @@ class WorldRenderer(
 
         /** Korekta poziomego centrowania cyfry - rekompensuje asymetryczny bearing fontu */
         const val CITY_LEVEL_DIGIT_X_BIAS = 0.05f
+
+        /** Wysokość i przesunięcie unoszących się obrażeń wyrażone względem hexSize. */
+        const val COMBAT_TEXT_HEIGHT_RATIO = 0.45f
+        const val COMBAT_TEXT_OFFSET_Y_RATIO = 0.9f
     }
 
     /**
@@ -267,7 +271,8 @@ class WorldRenderer(
                 cityLevelLayout.setText(font, levelText)
 
                 // Wyśrodkowanie numeru w plakietce
-                val textX = badgeX - cityLevelLayout.width / 2f - targetDigitHeight * CITY_LEVEL_DIGIT_X_BIAS
+                val textX =
+                    badgeX - cityLevelLayout.width / 2f - targetDigitHeight * CITY_LEVEL_DIGIT_X_BIAS
                 val textY = badgeY + cityLevelLayout.height / 2f
 
                 // Tekst dorysowany kilkukrotnie z małym przesunięciem
@@ -287,99 +292,49 @@ class WorldRenderer(
             font.setUseIntegerPositions(previousUseIntegerPositions)
         }
     }
+
     /**
-     * Rysuje na ekranie wszystkie żywe i widoczne jednostki.
-     * @param units zbiór jednostek do wyrenderowania
-     * @param camera kamera określająca aktualny obszar widzenia na mapie
-     * @param hexSize promień heksagonu (odległość od środka do wierzchołka)
-     *                wyrażony w jednostkach świata gry.
-     * @param stateTime całkowity czas animacji (w sekundach) służący do wybrania odpowiedniej klatki.
+     * Rysuje unoszące się wartości obrażeń (np. `-10`) w przestrzeni świata gry.
+     *
+     * Tymczasowo przeskalowuje wspólną czcionkę UI do jednostek świata i wyłącza przyciąganie
+     * glifów do pełnych pikseli, a po zakończeniu przywraca poprzedni stan czcionki.
      */
-    fun renderUnits(
-        units: Iterable<Unit>, camera: GameCamera, hexSize: Float, stateTime: Float
+    fun renderCombatTexts(
+        texts: List<FloatingCombatText>,
+        camera: GameCamera,
+        hexSize: Float
     ) {
+        if (texts.isEmpty()) return
 
-        require(hexSize > 0f)
+        val font = assets.uiFont
+        val prevScaleX = font.data.scaleX
+        val prevScaleY = font.data.scaleY
+        val prevIntPos = font.usesIntegerPositions()
+        previousCityLevelFontColor.set(font.color)
 
-        /*
-            Ustala bok kwadratowego obrazka jednostki
-            na równy szerokości heksagonu (od ścianki do ścianki).
-            Dzięki temu wszystkie jednostki mają jednakowy rozmiar
-            wizualny względem kafelków mapy.
-        */
-        val unitSize = sqrt(3f) * hexSize
-        val halfWidth = camera.viewportWidth * camera.zoom / 2f
-        val halfHeight = camera.viewportHeight * camera.zoom / 2f
+        // Skalujemy czcionkę proporcjonalnie do hexSize, podobnie jak w plakietkach poziomu miasta.
+        val targetHeight = hexSize * COMBAT_TEXT_HEIGHT_RATIO
+        font.data.setScale(targetHeight / font.data.capHeight)
+        font.setUseIntegerPositions(false)
 
-        // Wylicza prostokąt widoczny aktualnie na ekranie, uwzględniając zoom kamery.
-        val cameraLeft = camera.position.x - halfWidth
-        val cameraRight = camera.position.x + halfWidth
-
-        val cameraBottom = camera.position.y - halfHeight
-        val cameraTop = camera.position.y + halfHeight
-
-        /*
-            Przekazuje do SpriteBatch macierz kamery,
-            dzięki której współrzędne obiektów podawane w świecie gry
-            są poprawnie przekształcane do przestrzeni widoku.
-        */
         batch.projectionMatrix = camera.combined
         batch.begin()
-
         try {
-            for (unit in units) {
-                // Jeśli jednostka została pokonana i nie żyje, funkcja natychmiast ją pomija.
-                if (!unit.isAlive) continue
-
-                /*
-                    Przelicza współrzędne axial jednostki na pozycję X i Y
-                    w świecie gry.
-                    Następnie ta pozycja jest wykorzystywana do sprawdzenia,
-                    czy jednostka jest przynajmniej częściowo widoczna dla kamery.
-                */
-                val center = axialToWorld(unit.position, hexSize, worldPosition)
-
-                if (!isVisible(
-                        center.x,
-                        center.y,
-                        unitSize,
-                        unitSize,
-                        cameraLeft,
-                        cameraRight,
-                        cameraBottom,
-                        cameraTop
-                    )
-                ) {
-                    continue
-                }
-
-                /*
-                    Funkcja najpierw sprawdza własną podręczną mapę unitAnimations.
-                    Jeśli animacja już tam jest, bierze ją od razu.
-                    Jeśli nie ma jej jeszcze w pamięci podręcznej, pobiera ją z assets
-                 */
-                val animation = stateAnimations.getOrPut(
-                    Triple(unit.civilization.id, unit.definition.id, UnitAnimation.IDLE)
-                ) {
-                    assets.unitAnimation(
-                        unit.civilization.id, unit.definition.id, UnitAnimation.IDLE.id
-                    )
-                }
-
-                /*
-                    Na podstawie całkowitego czasu, jaki upłynął od uruchomienia ekranu
-                    wybiera pojedynczy obrazek (TextureRegion), który ma być wyświetlony
-                    w tej konkretnej ułamkowej sekundzie animacji.
-                 */
-                val region = animation.getKeyFrame(stateTime)
-
-                // Rysuje wybraną klatkę animacji na środku kafelka
-                batch.draw(
-                    region, center.x - unitSize / 2f, center.y - unitSize / 2f, unitSize, unitSize
+            for (item in texts) {
+                font.setColor(1f, 0.35f, 0.3f, item.alpha)
+                cityLevelLayout.setText(font, item.text)
+                font.draw(
+                    batch,
+                    item.text,
+                    item.worldX - cityLevelLayout.width / 2f,
+                    item.worldY + hexSize * COMBAT_TEXT_OFFSET_Y_RATIO,
                 )
             }
         } finally {
             batch.end()
+            font.setColor(previousCityLevelFontColor)
+            font.data.setScale(prevScaleX, prevScaleY)
+            font.setUseIntegerPositions(prevIntPos)
         }
     }
 
@@ -436,12 +391,24 @@ class WorldRenderer(
                     cameraTop
                 )
             ) return
-            val anim = if (u.moving) UnitAnimation.MOVE else UnitAnimation.IDLE
-            val region = stateAnimations.getOrPut(Triple(u.civilizationId, u.unitTypeId, anim)) {
-                assets.unitAnimation(u.civilizationId, u.unitTypeId, anim.id)
+
+            // Animacja ataku odtwarzana jest jednorazowo (NORMAL), pozostałe są zapętlane (LOOP).
+            val playMode = if (u.animation == UnitAnimation.ATTACK) {
+                Animation.PlayMode.NORMAL
+            } else {
+                Animation.PlayMode.LOOP
             }
-                .getKeyFrame(stateTime)
-            // Przy ruchu w lewo odbijamy sprite w poziomie (ujemna szerokość rysowania).
+            val region =
+                stateAnimations.getOrPut(Triple(u.civilizationId, u.unitTypeId, u.animation)) {
+                    assets.unitAnimation(u.civilizationId, u.unitTypeId, u.animation.id, playMode)
+                }
+                    .getKeyFrame(u.animationTime ?: stateTime)
+
+            // Nadpisujemy kolor batcha tylko przy aktywnym efekcie (flash trafienia lub zanikanie).
+            val customColor = u.tintR != 1f || u.tintG != 1f || u.tintB != 1f || u.tintA != 1f
+            if (customColor) batch.setColor(u.tintR, u.tintG, u.tintB, u.tintA)
+
+            // Odbicie poziome przy ruchu lub ataku w lewo (ujemna szerokość rysowania).
             if (u.flipX) batch.draw(
                 region,
                 u.x + unitSize / 2f,
@@ -450,6 +417,8 @@ class WorldRenderer(
                 unitSize
             )
             else batch.draw(region, u.x - unitSize / 2f, u.y - unitSize / 2f, unitSize, unitSize)
+
+            if (customColor) batch.setColor(Color.WHITE)
         }
 
         // Sprawdza, czy prostokąt dekoracji nachodzi na korpus (~60% rozmiaru) narysowanej jednostki.

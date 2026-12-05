@@ -1,5 +1,6 @@
 package com.Labs2077.civgame.client.assets
 
+import com.Labs2077.civgame.client.assets.audio.AudioCue
 import com.Labs2077.civgame.client.assets.audio.SfxId
 import com.Labs2077.civgame.client.decoration.DecorationId
 import com.badlogic.gdx.Gdx
@@ -127,6 +128,29 @@ class GameAssets : Disposable, AssetProvider {
     ): Animation<TextureRegion> {
         val frames = unitFrames(civilizationId, unitTypeId, animation)
         return Animation<TextureRegion>(FRAME_TIME, frames, mode)
+    }
+
+    /** Zwraca łączny czas trwania animacji jednostki w sekundach na podstawie liczby klatek. */
+    override fun unitAnimationDuration(
+        civilizationId: CivilizationId,
+        unitTypeId: UnitDefinitionId,
+        animation: String
+    ): Float {
+        return unitAnimation(
+            civilizationId,
+            unitTypeId,
+            animation,
+            Animation.PlayMode.NORMAL
+        ).animationDuration
+    }
+
+    override fun determineAttackStartSound(unitTypeId: UnitDefinitionId): AudioCue {
+        return when (unitTypeId.value) {
+            "tank", "armored_vehicle" -> AudioCue.TANK_FIRE
+            "rocket_artillery", "artillery" -> AudioCue.ROCKET_FIRE
+            "titan", "mech", "laser_trooper" -> AudioCue.LASER_FIRE
+            else -> AudioCue.RIFLE_FIRE
+        }
     }
 
     /** Dostęp dla renderera (zawsze po id). Brak grafiki daje region "missing" */
