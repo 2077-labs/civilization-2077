@@ -356,7 +356,7 @@ class CityWindow(
     private fun dispatchAndRefresh(command: Command, successMsg: String) {
         when (val result = client.dispatch(command)) {
             is Result.Success -> {
-                audio.play(AudioCue.BUILD_COMPLETED, 0.8f)
+                audio.play(AudioCue.BUILD_COMPLETED, GameAudio.DEFAULT_UI_SOUND_VOLUME)
                 statusLabel.color = Color(0.45f, 0.95f, 0.55f, 1f)
                 statusLabel.setText(successMsg)
                 refresh()
@@ -364,7 +364,7 @@ class CityWindow(
             }
 
             is Result.Error -> {
-                audio.play(AudioCue.ERROR, 0.8f)
+                audio.play(AudioCue.ERROR, GameAudio.DEFAULT_UI_SOUND_VOLUME)
                 statusLabel.color = Color(1f, 0.4f, 0.4f, 1f)
                 statusLabel.setText(result.error.message)
                 refresh()
@@ -410,7 +410,7 @@ class CityWindow(
         addListener(object : ChangeListener() {
             override fun changed(event: ChangeEvent?, actor: Actor?) {
                 if (isDisabled) return
-                audio.play(AudioCue.UI_CLICK, 0.6f)
+                audio.play(AudioCue.UI_CLICK, GameAudio.DEFAULT_UI_CLICK_VOLUME)
                 action()
             }
         })

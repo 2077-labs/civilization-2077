@@ -1,6 +1,12 @@
 package com.Labs2077.civgame.client.screens
 
 import com.Labs2077.civgame.CivGame
+import com.Labs2077.civgame.client.assets.audio.AudioCue
+import com.Labs2077.civgame.client.assets.audio.GameAudio
+import com.Labs2077.civgame.client.combat.CombatAnimator
+import com.Labs2077.civgame.client.combat.GameCombatAudio
+import com.Labs2077.civgame.client.combat.toCombatSnapshot
+import com.Labs2077.civgame.client.combat.toSprite
 import com.Labs2077.civgame.client.decoration.DecorationPlanner
 import com.Labs2077.civgame.client.input.MapInputController
 import com.Labs2077.civgame.client.rendering.CitySprite
@@ -12,12 +18,14 @@ import com.Labs2077.civgame.client.rendering.camera.GameCamera
 import com.Labs2077.civgame.client.ui.UiScreen
 import com.Labs2077.civgame.client.ui.city.CityWindow
 import com.Labs2077.civgame.client.ui.city.CityWindowModel
+import com.Labs2077.civgame.client.units.UnitAnimation
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.labs2077.civilization.client.Client
+import com.labs2077.civilization.core.api.commands.AttackUnitCommand
 import com.labs2077.civilization.core.api.commands.MoveUnitCommand
 import com.labs2077.civilization.core.common.Result
 import com.labs2077.civilization.core.map_generation.ClusterMapGenerator
@@ -27,8 +35,10 @@ import com.labs2077.civilization.core.models.City
 import com.labs2077.civilization.core.models.Civilization
 import com.labs2077.civilization.core.models.GameState
 import com.labs2077.civilization.core.models.Hexagon
+import com.labs2077.civilization.core.models.PlayerId
 import com.labs2077.civilization.core.models.TerrainMap
 import com.labs2077.civilization.core.models.Unit
+import com.labs2077.civilization.core.models.UnitAbility
 import com.labs2077.civilization.core.models.UnitDefinitionId
 import com.labs2077.civilization.engine.Rules
 import com.labs2077.civilization.engine.createEngine
@@ -40,6 +50,9 @@ import kotlin.math.max
  * oraz jednostki z uwzględnieniem przesłaniania przez dekoracje.
  *
  * TODO: Docelowo ekran zostanie w pełni zasilony stanem z silnika gry.
+ * TODO: Gdy dojdzie kolejka z client.events i AI trzeba będzie przechowywać ręcznie cache snapshotów jednostek,
+ * aby odpowiednio obsługiwać walkę w UI przy ataku naszej jednostki przez AI (taki cache mógłby być aktualizowany
+ * po UnitSpawnedEvnet i UnitMovedEvent)
  */
 class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiScreen(game) {
     private companion object {
@@ -56,6 +69,22 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
 
     private val worldCamera = GameCamera(viewportWidth = 40f, viewportHeight = 22.5f)
     private val worldRenderer = WorldRenderer(game.assets)
+
+    /**
+     * Odpowiada za wizualizację walki między jednostkami, w tym animacje ataku i obrażeń, ale też
+     * śmierć, co przez naturę komend wykonywanych w silniku gry od razu by całkowicie usunęło jednostkę
+     * z mapy, a my chcemy, aby jednostka zniknęła dopiero po zakończeniu animacji śmierci.
+     */
+    private val combatAnimator = CombatAnimator(
+        attackDurationOf = { civId, unitTypeId ->
+            game.assets.unitAnimationDuration(civId, unitTypeId, UnitAnimation.ATTACK.id)
+        },
+        audioListener = GameCombatAudio(
+            audio = game.gameAudio,
+            assets = game.assets
+        ),
+        onSequenceFinished = { refreshHud() },
+    )
 
     /** TODO: Domyślnie oczywiście mapa generowana w silniku i jedynie wykorzystywana w ekranie gry */
     private val mapGenerator: MapGenerator = ClusterMapGenerator()
@@ -98,35 +127,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             civilization.add(city)
         }
 
-    private val units: List<Unit> = run {
-        val scoutDefinition = requireNotNull(
-            game.unitRuleset.definitions[UnitDefinitionId("scout")]
-        ) {
-            "Brak definicji Zwiadowcy w rulesecie"
-        }
-
-        val cityPositions = civilizations
-            .flatMap { it.cities }
-            .map { it.position }
-            .toSet()
-
-        val availablePositions = passableList.filterNot { it in cityPositions }
-
-        check(availablePositions.size >= civilizations.size) {
-            "Za mało wolnych pól na rozmieszczenie jednostek początkowych"
-        }
-
-        civilizations.mapIndexed { index, civilization ->
-            val positionIndex = index * (availablePositions.size - 1) /
-                    max(1, civilizations.size - 1)
-
-            Unit(
-                definition = scoutDefinition,
-                civilization = civilization,
-                position = availablePositions[positionIndex]
-            ).also(civilization::add)
-        }
-    }
+    private val units: List<Unit> = createDemoUnits()
 
     private val rules = with(game) {
         Rules(
@@ -176,6 +177,49 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
     }
 
     /**
+     * TODO: Docelowo jednostki będą tworzone w silniku gry, a nie w UI.
+     * Tymczasowo rozmieszcza blisko środka mapy dwie pary jednostek bojowych:
+     * z pełnym HP (atak + kontratak) oraz z 1 HP (śmiertelny atak bez kontrataku).
+     */
+    private fun createDemoUnits(): List<Unit> {
+        val combatDefinition = game.unitRuleset.definitions[UnitDefinitionId("soldier")]
+            ?: game.unitRuleset.definitions.values.firstOrNull { UnitAbility.ATTACK in it.abilities }
+            ?: error("Brak jednostki bojowej w rulesecie jednostek")
+
+        val cityPositions = civilizations.flatMap { it.cities }
+            .map { it.position }
+            .toSet()
+        val centerHex = worldMap.tiles.coordinateAt(MAP_WIDTH / 2, MAP_HEIGHT / 2)
+        val free = passableList
+            .filterNot { it in cityPositions }
+            .sortedBy { it.distanceTo(centerHex) }
+            .toMutableList()
+
+        fun spawnPair(health: Int = combatDefinition.health): List<Unit> {
+            val first = free.first { pos ->
+                pos.neighbors()
+                    .any { it in free }
+            }
+            val second = first.neighbors()
+                .first { it in free }
+            free.remove(first)
+            free.remove(second)
+
+            return civilizations.zip(listOf(first, second))
+                .map { (civ, pos) ->
+                    Unit(
+                        definition = combatDefinition,
+                        civilization = civ,
+                        position = pos,
+                        health = health,
+                    ).also(civ::add)
+                }
+        }
+
+        return spawnPair() + spawnPair(health = 1)
+    }
+
+    /**
      * Planuje rozmieszczenie dekoracji dla aktualnej mapy i zamienia plan na listę posortowaną
      * algorytmem malarza (od tyłu do przodu). Pola zajęte przez miasta są pomijane.
      */
@@ -195,28 +239,51 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         civ.cities.map { CitySprite(it) }
     }
 
-    /** Buduje listę [UnitSprite] w bieżących pozycjach świata dla wszystkich żywych jednostek cywilizacji. */
-    private fun unitSprites(): List<UnitSprite> = civilizations
-        .flatMap { it.units }
-        .filter { it.isAlive }
-        .map { unit ->
-            HexLayout.axialToWorld(unit.position, hexSize, unitWorldPosition)
-            UnitSprite(
-                civilizationId = unit.civilization.id,
-                unitTypeId = unit.definition.id,
-                x = unitWorldPosition.x,
-                y = unitWorldPosition.y,
-                moving = false,
-                flipX = false
-            )
+    /**
+     * Buduje listę [UnitSprite] dla wszystkich żywych jednostek oraz jednostek już usuniętych
+     * przez silnik, które wciąż odgrywają animację trafienia lub śmierci w [combatAnimator].
+     */
+    private fun unitSprites(): List<UnitSprite> {
+        val liveUnits = civilizations
+            .flatMap { it.units }
+            .filter { it.isAlive }
+
+        val liveIds = liveUnits.mapTo(HashSet()) { it.id }
+
+        val liveSprites = liveUnits.map { unit ->
+            // Jeśli jednostka bierze udział w trwającej animacji walki, używamy jej stanu z animatora
+            // (m.in. obrotu w stronę celu i błysku trafienia).
+            val combatVisual = combatAnimator.visualFor(unit.id)
+            if (combatVisual != null) {
+                combatVisual.toSprite()
+            } else {
+                HexLayout.axialToWorld(unit.position, hexSize, unitWorldPosition)
+                UnitSprite(
+                    civilizationId = unit.civilization.id,
+                    unitTypeId = unit.definition.id,
+                    x = unitWorldPosition.x,
+                    y = unitWorldPosition.y,
+                    flipX = false
+                )
+            }
         }
+
+        // Skoro jednostki zabite w wyniku operacji w silniku od razu znikają z listy jednostek
+        // danej cywilizacji, to aby wyświetlać ich animacje śmierci korzystamy z snapshotów
+        val phantomSprites = combatAnimator.phantomVisuals(liveIds)
+            .map { visual ->
+                visual.toSprite()
+            }
+
+        return liveSprites + phantomSprites
+    }
 
     /** Aktualizuje elementy HUD (m.in. etykietę wybranej jednostki) po zmianie stanu gry. */
     private fun refreshHud() {
         val unit = selectedUnit
         if (unit != null && unit.isAlive) {
             selectionLabel.setText(
-                "Wybrano jednostke ${unit.id} (gracz ${unit.civilization.id})"
+                "Wybrano ${unit.definition.displayName} (HP ${unit.health}/${unit.definition.health}, gracz ${unit.civilization.id})"
             )
         } else {
             selectedUnit = null
@@ -254,6 +321,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
 
     override fun update(delta: Float) {
         time += delta
+        combatAnimator.update(delta)
     }
 
     override fun onResize(width: Int, height: Int) {
@@ -286,6 +354,9 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
      * następnie znajduje najbliższy heks i sprawdza obecność jednostki oraz miasta.
      */
     private fun handleMapTap(screenX: Int, screenY: Int) {
+        // Ignorujemy wejście na mapie do zakończenia bieżącej animacji walki, aby nie nakładać akcji.
+        if (combatAnimator.isPlaying) return
+
         // Zamieniamy współrzędne ekranu na współrzędne świata gry.
         val screenPosition = Vector3(
             screenX.toFloat(), screenY.toFloat(), 0f
@@ -310,17 +381,28 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         val cityOnTile = civilizations.flatMap { it.cities }
             .firstOrNull { it.position == hexCoordinate }
 
-        // Jeśli na polu stoi jednostka i nie była jeszcze wybrana, zaznaczamy ją.
-        // Drugie kliknięcie w kafelek miasta (lub kliknięcie pustego miasta) otwiera okno miasta.
+        val currentSelected = selectedUnit?.takeIf { it.isAlive }
+
         if (unitOnTile != null) {
-            if (unitOnTile != selectedUnit) {
-                selectedUnit = unitOnTile
-                refreshHud()
+            // Kliknięcie wrogiej jednostki przy zaznaczonej własnej -> próba ataku.
+            if (currentSelected != null && unitOnTile.civilization.id != currentSelected.civilization.id) {
+                performAttack(currentSelected, unitOnTile)
                 return
             }
-            if (cityOnTile != null) {
-                openCityWindow(cityOnTile)
+
+            // Ponowne kliknięcie w zaznaczoną jednostkę odznacza ją (lub otwiera miasto, jeśli na nim stoi).
+            if (unitOnTile == currentSelected) {
+                if (cityOnTile != null) {
+                    openCityWindow(cityOnTile)
+                } else {
+                    selectedUnit = null
+                    refreshHud()
+                }
+                return
             }
+
+            selectedUnit = unitOnTile
+            refreshHud()
             return
         }
 
@@ -329,9 +411,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             return
         }
 
-        val unit = selectedUnit
-
-        if (unit == null || !unit.isAlive) {
+        if (currentSelected == null) {
             selectedUnit = null
             selectionLabel.setText(
                 "Brak jednostki na tym polu (${hexCoordinate.q}, ${hexCoordinate.r})"
@@ -339,28 +419,59 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             return
         }
 
-        val client = clients.firstOrNull {
-            it.player.id == unit.civilization.player.id
-        }
-
+        val client = clientFor(currentSelected.civilization.player.id)
         if (client == null) {
             selectionLabel.setText("Nie znaleziono klienta dla jednostki")
             return
         }
 
-        when (val result = client.dispatch(
-            MoveUnitCommand(unit.id, hexCoordinate)
-        )) {
-            is Result.Success<*> -> {
-                refreshHud()
-            }
-
-            is Result.Error<*> -> {
+        when (val result = client.dispatch(MoveUnitCommand(currentSelected.id, hexCoordinate))) {
+            is Result.Success -> refreshHud()
+            is Result.Error -> {
+                game.gameAudio.play(AudioCue.ERROR, GameAudio.DEFAULT_UI_SOUND_VOLUME)
                 selectionLabel.setText(result.error.message)
             }
+        }
+    }
 
-            else -> {
-                selectionLabel.setText("Nieznany wynik polecenia")
+    /**
+     * Zwraca klienta powiązanego z podanym graczem, jeśli istnieje.
+     * TODO: Obsługa pozyskiwania tego klienta w oparciu o aktualną turę.
+     */
+    private fun clientFor(playerId: PlayerId): Client? {
+        return clients.firstOrNull { it.player.id == playerId }
+    }
+
+    /**
+     * Wysyła do silnika polecenie ataku [attacker] na [target] i przekazuje wynikowe zdarzenia
+     * do [combatAnimator]. Zrzut stanu obu jednostek jest pobierany przed wywołaniem dispatch(),
+     * ponieważ silnik natychmiast aktualizuje HP oraz usuwa zniszczone jednostki.
+     */
+    private fun performAttack(attacker: Unit, target: Unit) {
+        // TODO: MOCK do czasu wprowadzenia tur: klientem jest właściciel aktualnie zaznaczonej jednostki.
+        val client = clientFor(attacker.civilization.player.id)
+        if (client == null) {
+            selectionLabel.setText("Nie znaleziono klienta dla atakującej jednostki")
+            return
+        }
+
+        // Zapisujemy stan wizualny przed dispatch(), bo silnik natychmiast zmodyfikuje HP lub usunie jednostkę.
+        val snapshots = mapOf(
+            attacker.id to attacker.toCombatSnapshot(hexSize),
+            target.id to target.toCombatSnapshot(hexSize),
+        )
+
+        when (val result = client.dispatch(AttackUnitCommand(attacker.id, target.id))) {
+            is Result.Success -> {
+                selectionLabel.setText(
+                    "${attacker.definition.displayName} atakuje ${target.definition.displayName}!"
+                )
+                combatAnimator.play(result.value, snapshots)
+            }
+
+            is Result.Error -> {
+                game.gameAudio.play(AudioCue.ERROR, GameAudio.DEFAULT_UI_SOUND_VOLUME)
+                selectionLabel.setText(result.error.message)
             }
         }
     }
@@ -368,9 +479,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
     /** Otwiera modalne okno zarządzania wybranym miastem nad mapą. */
     private fun openCityWindow(city: City) {
         // TODO: Odwoływanie się do aktualnego klienta w turze.
-        val client = clients.firstOrNull {
-            it.player.id == city.civilization.player.id
-        }
+        val client = clientFor(city.civilization.player.id)
         if (client == null) {
             selectionLabel.setText("Nie znaleziono klienta dla miasta")
             return
@@ -415,6 +524,11 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             hexSize = hexSize,
             stateTime = time,
             fadeOccluders = true
+        )
+        worldRenderer.renderCombatTexts(
+            texts = combatAnimator.floatingTexts(),
+            camera = worldCamera,
+            hexSize = hexSize,
         )
     }
 
