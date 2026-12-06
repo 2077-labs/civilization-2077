@@ -43,6 +43,7 @@ import com.labs2077.civilization.core.models.UnitDefinitionId
 import com.labs2077.civilization.engine.Rules
 import com.labs2077.civilization.engine.createEngine
 import kotlin.math.max
+import com.badlogic.gdx.scenes.scene2d.ui.ProgressBar
 
 /**
  * Ekran rozgrywki wyświetlający siatkę heksagonalną z losowymi skupiskami terenów,
@@ -106,6 +107,9 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
 
     // Etykieta wyświetlająca informację o zaznaczonej jednostce.
     private lateinit var selectionLabel: Label
+
+    // Pasek pokazujący poziom zdrowia zaznaczonej jednostki
+    private lateinit var healthBar: ProgressBar
 
     /*
      * Miasta startowe cywilizacji: pierwsza cywilizacja trafia na początek listy przechodnich
@@ -255,7 +259,10 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             // (m.in. obrotu w stronę celu i błysku trafienia).
             val combatVisual = combatAnimator.visualFor(unit.id)
             if (combatVisual != null) {
-                combatVisual.toSprite()
+                combatVisual.toSprite(
+                    health = unit.health,
+                    maxHealth = unit.definition.health
+                )
             } else {
                 HexLayout.axialToWorld(unit.position, hexSize, unitWorldPosition)
                 UnitSprite(
@@ -263,7 +270,9 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
                     unitTypeId = unit.definition.id,
                     x = unitWorldPosition.x,
                     y = unitWorldPosition.y,
-                    flipX = false
+                    flipX = false,
+                    health = unit.health,
+                    maxHealth = unit.definition.health
                 )
             }
         }
@@ -282,11 +291,16 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
     private fun refreshHud() {
         val unit = selectedUnit
         if (unit != null && unit.isAlive) {
+            healthBar.value =
+                unit.health.toFloat() / unit.definition.health.toFloat()
+            healthBar.isVisible = true
             selectionLabel.setText(
                 "Wybrano ${unit.definition.displayName} (HP ${unit.health}/${unit.definition.health}, gracz ${unit.civilization.id})"
             )
         } else {
             selectedUnit = null
+            healthBar.value = 0f
+            healthBar.isVisible = false
             selectionLabel.setText("Nie wybrano jednostki")
         }
     }
@@ -299,6 +313,12 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         }
         selectionLabel = label("Nie wybrano jednostki").apply {
             setPosition(30f, 30f)
+        }
+
+        healthBar = ProgressBar(0f, 1f, 0.01f, false, skin, "health").apply {
+            setPosition(30f, 10f)
+            setSize(260f, 22f)
+            isVisible = false
         }
 
         val buttons = Table().apply {
@@ -317,6 +337,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             .row()
 
         stage.addActor(selectionLabel)
+        stage.addActor(healthBar)
     }
 
     override fun update(delta: Float) {

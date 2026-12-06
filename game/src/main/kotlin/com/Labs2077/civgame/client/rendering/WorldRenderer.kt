@@ -76,6 +76,9 @@ class WorldRenderer(
         /** Wysokość i przesunięcie unoszących się obrażeń wyrażone względem hexSize. */
         const val COMBAT_TEXT_HEIGHT_RATIO = 0.45f
         const val COMBAT_TEXT_OFFSET_Y_RATIO = 0.9f
+        const val UNIT_HEALTH_BAR_WIDTH_RATIO = 0.75f
+        const val UNIT_HEALTH_BAR_HEIGHT_RATIO = 0.07f
+        const val UNIT_HEALTH_BAR_OFFSET_RATIO = 0.08f
     }
 
     /**
@@ -293,6 +296,49 @@ class WorldRenderer(
         }
     }
 
+    private fun renderUnitHealthBars(
+        units: List<UnitSprite>,
+        camera: GameCamera,
+        hexSize: Float
+    ) {
+        val unitSize = sqrt(3f) * hexSize
+        val barWidth = unitSize * UNIT_HEALTH_BAR_WIDTH_RATIO
+        val barHeight = unitSize * UNIT_HEALTH_BAR_HEIGHT_RATIO
+        val barOffset = unitSize * UNIT_HEALTH_BAR_OFFSET_RATIO
+
+        cityBadgeRenderer.projectionMatrix = camera.combined
+        cityBadgeRenderer.begin(ShapeRenderer.ShapeType.Filled)
+
+        try {
+            for (unit in units) {
+                val health = unit.health ?: continue
+                val maxHealth = unit.maxHealth ?: continue
+
+                // Pomijamy jednostki z pełnym lub zerowym zdrowiem
+                if (maxHealth <= 0 || health <= 0 || health >= maxHealth) continue
+
+                val healthRatio = (health.toFloat() / maxHealth).coerceIn(0f, 1f)
+
+                val barX = unit.x - barWidth / 2f
+                val barY = unit.y + unitSize / 2f + barOffset
+
+                // Ciemne tło paska
+                cityBadgeRenderer.setColor(0.08f, 0.08f, 0.08f, 0.95f)
+                cityBadgeRenderer.rect(barX, barY, barWidth, barHeight)
+
+                // Zielone wypełnienie odpowiadające aktualnemu HP
+                cityBadgeRenderer.setColor(0.2f, 0.8f, 0.25f, 1f)
+                cityBadgeRenderer.rect(
+                    barX,
+                    barY,
+                    barWidth * healthRatio,
+                    barHeight
+                )
+            }
+        } finally {
+            cityBadgeRenderer.end()
+        }
+    }
     /**
      * Rysuje unoszące się wartości obrażeń (np. `-10`) w przestrzeni świata gry.
      *
@@ -496,6 +542,7 @@ class WorldRenderer(
             batch.end()
         }
         renderCityLevelBadges(cities, camera, hexSize, isTileVisible)
+        renderUnitHealthBars(units, camera, hexSize)
     }
 
     /**

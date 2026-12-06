@@ -48,7 +48,10 @@ data class CombatUnitVisual(
     val alpha: Float,
 )
 
-fun CombatUnitVisual.toSprite() = UnitSprite(
+fun CombatUnitVisual.toSprite(
+    health: Int? = null,
+    maxHealth: Int? = null
+) = UnitSprite(
     civilizationId = civilizationId,
     unitTypeId = unitTypeId,
     x = worldX,
@@ -60,6 +63,8 @@ fun CombatUnitVisual.toSprite() = UnitSprite(
     tintG = if (hitFlash) 0.35f else 1f,
     tintB = if (hitFlash) 0.35f else 1f,
     tintA = alpha,
+    health = health,
+    maxHealth = maxHealth,
 )
 
 /** Unoszący się nad jednostką komunikat o otrzymanych obrażeniach. */

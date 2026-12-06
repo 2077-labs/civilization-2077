@@ -12,7 +12,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Skin
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
-
+import com.badlogic.gdx.scenes.scene2d.ui.ProgressBar
 /**
  * Buduje Skin w kodzie, bez plików (uiskin.json, atlas): jednokolorowe przyciski z wariantami up/down/over/disabled.
  *
@@ -42,6 +42,19 @@ object UiSkinFactory {
         skin.add("white", TextureRegionDrawable(TextureRegion(pixel)), Drawable::class.java)
 
         skin.add("default", Label.LabelStyle(font, Color.WHITE))
+        skin.add(
+            "health",
+            ProgressBar.ProgressBarStyle().apply {
+                background = skin.newDrawable(
+                    "white",
+                    Color(0.18f, 0.18f, 0.18f, 1f)
+                )
+                knobBefore = skin.newDrawable(
+                    "white",
+                    Color(0.2f, 0.75f, 0.25f, 1f)
+                )
+            }
+        )
 
         skin.add(
             "default",
