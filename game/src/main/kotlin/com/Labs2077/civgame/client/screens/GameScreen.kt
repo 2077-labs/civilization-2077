@@ -253,6 +253,17 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
     private fun refreshTurnLabel(turnNumber: Int) {
         turnLabel.setText("Tura: $turnNumber")
     }
+    private fun playEndTurnAnimation() {
+        endTurnAnimationTime = 0f
+        isEndTurnAnimating = true
+        endTurnButton.isDisabled = true
+    }
+
+    private fun onEndTurnClicked() {
+        if (isEndTurnAnimating) return
+
+        playEndTurnAnimation()
+    }
 
     /** Buduje górny pasek narzędziowy Scene2D nad obszarem renderowanej mapy. */
     override fun build(root: Table) {
@@ -268,8 +279,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
 
         endTurnButton = ImageButton(endTurnDrawable).apply {
             onClick {
-                endTurnAnimationTime = 0f
-                isEndTurnAnimating = true
+                onEndTurnClicked()
             }
         }
         selectionLabel = label("Nie wybrano jednostki").apply {
@@ -312,6 +322,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             isEndTurnAnimating = false
             endTurnAnimationTime = 0f
             endTurnDrawable.region = endTurnAnimation.keyFrames.first()
+            endTurnButton.isDisabled = false
         } else {
             endTurnDrawable.region = endTurnAnimation.getKeyFrame(
                 endTurnAnimationTime,
