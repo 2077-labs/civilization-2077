@@ -30,6 +30,8 @@ class UnitSprite(
     val tintG: Float = 1f,
     val tintB: Float = 1f,
     val tintA: Float = 1f,
+    val health: Int? = null,
+    val maxHealth: Int? = null,
 )
 
 /** Udostępnia rendererowi dane miasta potrzebne do jego wyświetlenia */
