@@ -17,7 +17,7 @@ import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
-import com.labs2077.civilization.client.Client
+import com.labs2077.civilization.client.local.LocalClient
 import com.labs2077.civilization.core.api.commands.MoveUnitCommand
 import com.labs2077.civilization.core.common.Result
 import com.labs2077.civilization.core.map_generation.ClusterMapGenerator
@@ -146,7 +146,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
     private val engine = createEngine(rules, gameState)
 
     private val clients = civilizations.map { civilization ->
-        Client(
+        LocalClient(
             player = civilization.player,
             engine = engine
         )
