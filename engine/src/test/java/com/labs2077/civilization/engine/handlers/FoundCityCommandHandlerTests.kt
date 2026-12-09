@@ -9,6 +9,7 @@ import com.labs2077.civilization.core.api.errors.UnitNotFoundError
 import com.labs2077.civilization.core.api.errors.UnitNotOwnedError
 import com.labs2077.civilization.core.api.errors.city.InvalidCityPlacementError
 import com.labs2077.civilization.core.api.events.CityFoundedEvent
+import com.labs2077.civilization.core.api.events.LandOwnershipUpdatedEvent
 import com.labs2077.civilization.core.api.events.UnitConsumedEvent
 import com.labs2077.civilization.core.common.Result
 import com.labs2077.civilization.core.models.City
@@ -161,6 +162,7 @@ class FoundCityCommandHandlerTests {
         fun `then add city and emit CityFoundedEvent`() {
             val unit = createAndAddUnit(
                 position = CORNER_TILE,
+                civilization = ownedCivilization,
             )
 
             val events = assertFoundingSucceeds(unit)
@@ -177,6 +179,28 @@ class FoundCityCommandHandlerTests {
                     assertNotNull(cityFoundedEvent)
                     assertEquals(unit.position, cityFoundedEvent!!.position)
                     assertEquals(foundedCity?.id, cityFoundedEvent.cityId)
+                },
+            )
+        }
+
+        @Test
+        fun `then emit LandOwnershipUpdatedEvent for each updated land`() {
+            val unit = createAndAddUnit()
+
+            val events = assertFoundingSucceeds(unit)
+
+            val foundedCity = ownedCivilization.cities.first()
+            val ownershipEvents = events.filterIsInstance<LandOwnershipUpdatedEvent>()
+
+            assertAll(
+                {
+                    val coveredTerritory = ownershipEvents.mapTo(mutableSetOf()) {
+                        it.position
+                    }
+                    assertEquals(foundedCity.territory, coveredTerritory)
+                },
+                {
+                    assertTrue(ownershipEvents.all { it.ownerId == ownedCivilization.id })
                 },
             )
         }

@@ -128,7 +128,7 @@ class City(
         resources -= amount
 
         return listOf(
-            CityResourcesChangedEvent(id, resources),
+            CityResourcesChangedEvent(id, resources, civilization.id),
         )
     }
 
@@ -152,7 +152,7 @@ class City(
         addBuilding(building)
 
         return listOf(
-            BuildingConstructedEvent(building.id, this.id)
+            BuildingConstructedEvent(building.id, this.id, civilization.id)
         )
     }
 

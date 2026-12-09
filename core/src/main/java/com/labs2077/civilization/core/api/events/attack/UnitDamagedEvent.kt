@@ -1,12 +1,22 @@
-package com.labs2077.civilization.core.api.events
+package com.labs2077.civilization.core.api.events.attack
 
+import com.labs2077.civilization.core.api.Audience
 import com.labs2077.civilization.core.api.Event
+import com.labs2077.civilization.core.api.Location
+import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.UnitId
 
 /**
  * Jednostka [unitId] otrzymała obrażenia.
  *
  * @param damage faktycznie zadane obrażenia (nie większe niż punkty życia sprzed ataku).
- * @param health punkty życia, które jednostce pozostały.
  */
-data class UnitDamagedEvent(val unitId: UnitId, val damage: Int, val health: Int) : Event
+data class UnitDamagedEvent(
+    val unitId: UnitId,
+    val damage: Int,
+    val attackingUnitOwnerId: CivilizationId,
+    val targetedUnitOwnerId: CivilizationId,
+) : Event {
+    override val audience = Audience.Private(setOf(attackingUnitOwnerId, targetedUnitOwnerId))
+    override val location = Location.None
+}

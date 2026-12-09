@@ -3,9 +3,7 @@ package com.labs2077.civilization.core.api
 import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.Hexagon
 
-interface Event
-
-interface Event2 {
+interface Event {
     val audience: Audience
     val location: Location
 }

@@ -1,7 +1,8 @@
 package com.labs2077.civilization.core.models
 
 import com.labs2077.civilization.core.api.Event
-import com.labs2077.civilization.core.api.events.UnitDamagedEvent
+import com.labs2077.civilization.core.api.events.attack.UnitDamagedEvent
+import com.labs2077.civilization.core.api.events.UnitHealthUpdatedEvent
 import com.labs2077.civilization.core.api.events.UnitMovedEvent
 import com.labs2077.civilization.core.api.events.UnitMovementUpdatedEvent
 import kotlin.uuid.Uuid
@@ -52,7 +53,7 @@ class Unit(
      *
      * !!!Usunięcie zniszczonej jednostki z cywilizacji należy do obsługi polecenia!!!
      */
-    fun takeDamage(damage: Int): List<Event> {
+    fun takeDamage(damage: Int, attackerOwnerId: CivilizationId): List<Event> {
         require(damage >= 0) {
             "Obrażenia muszą być nieujemne: $damage."
         }
@@ -60,12 +61,11 @@ class Unit(
             "Jednostka została już zniszczona: $id."
         }
 
-        val healthBefore = health
-
         health -= damage
 
         return listOf(
-            UnitDamagedEvent(id, healthBefore - health, health),
+            UnitDamagedEvent(id, damage, attackerOwnerId, civilization.id),
+            UnitHealthUpdatedEvent(id, position, health),
         )
     }
 
@@ -100,7 +100,7 @@ class Unit(
         movement -= amount
 
         return listOf(
-            UnitMovementUpdatedEvent(id, movement)
+            UnitMovementUpdatedEvent(id, movement, civilization.id)
         )
     }
 }

@@ -12,10 +12,11 @@ import com.labs2077.civilization.core.api.errors.AttackUnitTargetNotVisibleError
 import com.labs2077.civilization.core.api.errors.AttackUnitTargetOutOfRangeError
 import com.labs2077.civilization.core.api.errors.UnitNotFoundError
 import com.labs2077.civilization.core.api.errors.UnitNotOwnedError
-import com.labs2077.civilization.core.api.events.UnitAttackedEvent
-import com.labs2077.civilization.core.api.events.UnitCounterAttackedEvent
-import com.labs2077.civilization.core.api.events.UnitDamagedEvent
-import com.labs2077.civilization.core.api.events.UnitDestroyedEvent
+import com.labs2077.civilization.core.api.events.UnitHealthUpdatedEvent
+import com.labs2077.civilization.core.api.events.attack.UnitAttackedEvent
+import com.labs2077.civilization.core.api.events.attack.UnitCounterAttackedEvent
+import com.labs2077.civilization.core.api.events.attack.UnitDamagedEvent
+import com.labs2077.civilization.core.api.events.attack.UnitDestroyedEvent
 import com.labs2077.civilization.core.common.Result
 import com.labs2077.civilization.core.models.Civilization
 import com.labs2077.civilization.core.models.Color
@@ -230,15 +231,15 @@ class AttackUnitCommandHandlerTests {
             assertAll(
                 {
                     Assertions.assertEquals(
-                        listOf<Event>(
-                            UnitAttackedEvent(attacker.id, target.id),
-                            UnitDamagedEvent(target.id, ATTACK_DAMAGE, FULL_HEALTH - ATTACK_DAMAGE),
-                            UnitCounterAttackedEvent(target.id, attacker.id),
-                            UnitDamagedEvent(
-                                attacker.id,
-                                COUNTER_ATTACK_DAMAGE,
-                                FULL_HEALTH - COUNTER_ATTACK_DAMAGE
-                            ),
+                        listOf(
+                            // @formatter:off
+                            UnitAttackedEvent(attacker.id, attacker.position, target.id, target.position),
+                            UnitDamagedEvent(target.id, ATTACK_DAMAGE, ownedCivilization.id, enemyCivilization.id),
+                            UnitHealthUpdatedEvent(target.id, target.position, FULL_HEALTH - ATTACK_DAMAGE),
+                            UnitCounterAttackedEvent(target.id, target.position, attacker.id, attacker.position),
+                            UnitDamagedEvent(attacker.id, COUNTER_ATTACK_DAMAGE, enemyCivilization.id, ownedCivilization.id),
+                            UnitHealthUpdatedEvent(attacker.id, attacker.position, FULL_HEALTH - COUNTER_ATTACK_DAMAGE),
+                            // @formatter:on
                         ),
                         events,
                     )
@@ -260,9 +261,16 @@ class AttackUnitCommandHandlerTests {
             assertAll(
                 {
                     Assertions.assertEquals(
-                        listOf<Event>(
-                            UnitAttackedEvent(attacker.id, target.id),
-                            UnitDamagedEvent(target.id, ATTACK_DAMAGE, FULL_HEALTH - ATTACK_DAMAGE),
+                        listOf(
+                            UnitAttackedEvent(
+                                attacker.id, attacker.position, target.id, target.position
+                            ),
+                            UnitDamagedEvent(
+                                target.id, ATTACK_DAMAGE, ownedCivilization.id, enemyCivilization.id
+                            ),
+                            UnitHealthUpdatedEvent(
+                                target.id, target.position, FULL_HEALTH - ATTACK_DAMAGE
+                            ),
                         ),
                         events,
                     )
@@ -278,8 +286,9 @@ class AttackUnitCommandHandlerTests {
 
             val events = assertAttackSucceeds(attacker, target)
 
-            val expected =
-                UnitDamagedEvent(target.id, ATTACK_DAMAGE * 2, FULL_HEALTH - ATTACK_DAMAGE * 2)
+            val expected = UnitDamagedEvent(
+                target.id, ATTACK_DAMAGE * 2, ownedCivilization.id, enemyCivilization.id,
+            )
             Assertions.assertTrue(expected in events)
         }
 
@@ -290,7 +299,10 @@ class AttackUnitCommandHandlerTests {
 
             val events = assertAttackSucceeds(attacker, target)
 
-            Assertions.assertTrue(UnitAttackedEvent(attacker.id, target.id) in events)
+            val expected = UnitAttackedEvent(
+                attacker.id, attacker.position, target.id, target.position
+            )
+            Assertions.assertTrue(expected in events)
         }
     }
 
@@ -309,9 +321,16 @@ class AttackUnitCommandHandlerTests {
             assertAll(
                 {
                     Assertions.assertEquals(
-                        listOf<Event>(
-                            UnitAttackedEvent(attacker.id, target.id),
-                            UnitDamagedEvent(target.id, ATTACK_DAMAGE, 0),
+                        listOf(
+                            UnitAttackedEvent(
+                                attacker.id, attacker.position, target.id, target.position
+                            ),
+                            UnitDamagedEvent(
+                                target.id, ATTACK_DAMAGE, ownedCivilization.id, enemyCivilization.id
+                            ),
+                            UnitHealthUpdatedEvent(
+                                target.id, target.position, 0
+                            ),
                             UnitDestroyedEvent(target.id, ADJACENT_TILE, attacker.id),
                         ),
                         events,
@@ -334,12 +353,16 @@ class AttackUnitCommandHandlerTests {
             assertAll(
                 {
                     Assertions.assertEquals(
-                        listOf<Event>(
-                            UnitAttackedEvent(attacker.id, target.id),
-                            UnitDamagedEvent(target.id, ATTACK_DAMAGE, FULL_HEALTH - ATTACK_DAMAGE),
-                            UnitCounterAttackedEvent(target.id, attacker.id),
-                            UnitDamagedEvent(attacker.id, COUNTER_ATTACK_DAMAGE, 0),
+                        listOf(
+                            // @formatter:off
+                            UnitAttackedEvent(attacker.id, attacker.position, target.id, target.position),
+                            UnitDamagedEvent(target.id, ATTACK_DAMAGE, ownedCivilization.id, enemyCivilization.id),
+                            UnitHealthUpdatedEvent(target.id, target.position, FULL_HEALTH - ATTACK_DAMAGE),
+                            UnitCounterAttackedEvent(target.id, target.position, attacker.id, attacker.position),
+                            UnitDamagedEvent(attacker.id, COUNTER_ATTACK_DAMAGE, enemyCivilization.id, ownedCivilization.id),
+                            UnitHealthUpdatedEvent(attacker.id, attacker.position, 0),
                             UnitDestroyedEvent(attacker.id, ORIGIN_TILE, target.id),
+                            // @formatter:on
                         ),
                         events,
                     )

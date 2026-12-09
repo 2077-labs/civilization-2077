@@ -3,6 +3,7 @@ package com.labs2077.civilization.core.models
 import com.labs2077.civilization.core.api.Event
 import com.labs2077.civilization.core.api.events.CityFoundedEvent
 import com.labs2077.civilization.core.api.events.CivilizationResourcesChangedEvent
+import com.labs2077.civilization.core.api.events.LandOwnershipUpdatedEvent
 import com.labs2077.civilization.core.api.events.UnitConsumedEvent
 import com.labs2077.civilization.core.api.events.UnitSpawnedEvent
 import kotlin.uuid.Uuid
@@ -121,9 +122,11 @@ class Civilization(
     fun foundCity(city: City): List<Event> {
         add(city)
 
-        return listOf(
-            CityFoundedEvent(city.id, city.position)
-        )
+        val landOwnershipEvents = city.territory.map { land ->
+            LandOwnershipUpdatedEvent(land, id)
+        }
+
+        return landOwnershipEvents + CityFoundedEvent(city.id, city.position)
     }
 
     fun consumeUnit(unit: Unit): List<Event> {

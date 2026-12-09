@@ -10,9 +10,9 @@ import com.labs2077.civilization.core.api.errors.AttackUnitTargetNotVisibleError
 import com.labs2077.civilization.core.api.errors.AttackUnitTargetOutOfRangeError
 import com.labs2077.civilization.core.api.errors.UnitNotFoundError
 import com.labs2077.civilization.core.api.errors.UnitNotOwnedError
-import com.labs2077.civilization.core.api.events.UnitAttackedEvent
-import com.labs2077.civilization.core.api.events.UnitCounterAttackedEvent
-import com.labs2077.civilization.core.api.events.UnitDestroyedEvent
+import com.labs2077.civilization.core.api.events.attack.UnitDestroyedEvent
+import com.labs2077.civilization.core.api.events.attack.UnitAttackedEvent
+import com.labs2077.civilization.core.api.events.attack.UnitCounterAttackedEvent
 import com.labs2077.civilization.core.common.Result
 import com.labs2077.civilization.core.models.Error
 import com.labs2077.civilization.core.models.GameState
@@ -44,15 +44,23 @@ internal class AttackUnitCommandHandler(
 
         val events = mutableListOf<Event>()
 
-        events.add(UnitAttackedEvent(attacker.id, target.id))
+        events.add(
+            UnitAttackedEvent(
+                attackingUnitId = attacker.id,
+                attackingUnitPosition = attacker.position,
+                targetedUnitId = target.id,
+                targetedUnitPosition = target.position,
+            )
+        )
         attacker.markAttacked()
 
         events.addAll(
             target.takeDamage(
-                damageCalculator.attackDamage(
+                damage = damageCalculator.attackDamage(
                     attacker.definition,
                     target.definition,
-                )
+                ),
+                attackerOwnerId = attacker.civilization.id,
             )
         )
 
@@ -62,13 +70,21 @@ internal class AttackUnitCommandHandler(
         }
 
         if (canCounterAttack(target, attacker)) {
-            events.add(UnitCounterAttackedEvent(target.id, attacker.id))
+            events.add(
+                UnitCounterAttackedEvent(
+                    attackingUnitId = target.id,
+                    attackingUnitPosition = target.position,
+                    targetedUnitId = attacker.id,
+                    targetedUnitPosition = attacker.position,
+                )
+            )
             events.addAll(
                 attacker.takeDamage(
-                    damageCalculator.counterAttackDamage(
+                    damage = damageCalculator.counterAttackDamage(
                         target.definition,
                         attacker.definition,
-                    )
+                    ),
+                    attackerOwnerId = target.civilization.id,
                 )
             )
 

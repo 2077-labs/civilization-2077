@@ -230,7 +230,11 @@ class MoveUnitCommandHandlerTests {
 
             val events = assertMoveSucceeds(unit, ADJACENT_TILE)
 
-            val expected = UnitMovementUpdatedEvent(unit.id, startingMovement - TILE_MOVEMENT_COST)
+            val expected = UnitMovementUpdatedEvent(
+                updatedUnitId = unit.id,
+                newMovementPoints = startingMovement - TILE_MOVEMENT_COST,
+                ownerId = ownedCivilization.id,
+            )
             Assertions.assertTrue(expected in events)
         }
     }
