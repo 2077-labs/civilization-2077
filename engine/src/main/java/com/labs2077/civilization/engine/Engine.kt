@@ -1,7 +1,6 @@
 package com.labs2077.civilization.engine
 
 import com.labs2077.civilization.core.api.Command
-import com.labs2077.civilization.core.api.Event
 import com.labs2077.civilization.core.api.commands.AttackUnitCommand
 import com.labs2077.civilization.core.api.commands.ConstructBuildingCommand
 import com.labs2077.civilization.core.api.commands.GreetingCommand
@@ -11,41 +10,53 @@ import com.labs2077.civilization.core.common.Result
 import com.labs2077.civilization.core.models.Error
 import com.labs2077.civilization.core.models.GameState
 import com.labs2077.civilization.core.models.PlayerId
+import com.labs2077.civilization.core.projection.Snapshot
 import com.labs2077.civilization.engine.dispatch.CommandHandlerFactoryRegistry
 import com.labs2077.civilization.engine.handlers.AttackUnitCommandHandler
 import com.labs2077.civilization.engine.handlers.ConstructBuildingCommandHandler
 import com.labs2077.civilization.engine.handlers.GreetingCommandHandler
 import com.labs2077.civilization.engine.handlers.MoveUnitCommandHandler
 import com.labs2077.civilization.engine.handlers.RecruitUnitCommandHandler
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
 import com.labs2077.civilization.core.api.Engine as GameEngine
 
 internal class Engine(
     private val rules: Rules,
-    override val state: GameState, // TODO: To ponownie stanie się prywatne po wprowadzeniu mgły wojny.
+    private val state: GameState,
     private val registry: CommandHandlerFactoryRegistry,
 ) : GameEngine {
 
-    // TODO: Zdarzenia będą musiały być filtrowane + raczej powstanie jakiś ClientView/PlayerView który będzie wystawiał listę eventów dla gracza.
-    private val _events = MutableSharedFlow<Event>(extraBufferCapacity = 64)
-    override val events get() = _events.asSharedFlow()
+    override val state2 = state
 
-    override fun dispatch(playerId: PlayerId, command: Command): Result<List<Event>, Error> {
+    private val subscriptions = mutableListOf<Pair<PlayerId, MutableSharedFlow<Snapshot>>>()
+
+    override fun subscribe(playerId: PlayerId): Flow<Snapshot> {
+        val flow = MutableSharedFlow<Snapshot>(
+            replay = 1, extraBufferCapacity = 256, onBufferOverflow = BufferOverflow.SUSPEND,
+        )
+        val entry = playerId to flow
+
+        return flow.onStart { subscriptions.add(entry) }
+            .onCompletion { subscriptions.remove(entry) }
+    }
+
+    override fun dispatch(playerId: PlayerId, command: Command): Result<Unit, Error> {
         val factory = requireNotNull(registry.get(command::class)) {
             "Nie odnaleziono procedury obsługującej polecenie: ${command::class.simpleName}."
         }
 
         val context = createContext(playerId)
-        val handler = factory.create(rules, context, state)
+        val handler = factory.create(rules, context, state2)
 
         val result = handler.handle(command)
 
-        if (result is Result.Success) {
-            _events.tryEmitAll(result.value)
-        }
+        // TODO: Emit results
 
-        return result
+        return Result.Success(Unit)
     }
 
     private fun createContext(playerId: PlayerId): Context = with(state) {
@@ -64,10 +75,6 @@ internal class Engine(
         }
 
         Context(player, civilization)
-    }
-
-    private fun <T> MutableSharedFlow<T>.tryEmitAll(collection: Collection<T>) {
-        collection.forEach { tryEmit(value = it) }
     }
 }
 

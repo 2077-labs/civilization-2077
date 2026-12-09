@@ -5,25 +5,40 @@ import com.labs2077.civilization.core.api.Command
 import com.labs2077.civilization.core.api.Engine
 import com.labs2077.civilization.core.common.Result
 import com.labs2077.civilization.core.models.Error
-import com.labs2077.civilization.core.models.GameState
 import com.labs2077.civilization.core.models.Player
-import com.labs2077.civilization.core.projection.PlayerView
-import com.labs2077.civilization.core.projection.StateSnapshot
+import com.labs2077.civilization.core.projection.StateView
+import com.labs2077.civilization.core.projection.Snapshot
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.launch
 
-class LocalClient(val player: Player, private val engine: Engine) : Client {
+class LocalClient(
+    val player: Player,
+    private val engine: Engine,
+    scope: CoroutineScope,
+) : Client {
 
-    override lateinit var state2: GameState
+    override val state2 = engine.state2
 
-    private val _updates = MutableSharedFlow<StateSnapshot>(
+    private val _updates = MutableSharedFlow<Snapshot>(
         replay = 1, extraBufferCapacity = 1024, onBufferOverflow = BufferOverflow.SUSPEND,
     )
 
-    override val state: PlayerView get() = _updates.replayCache.last().state
-    override val updates: SharedFlow<StateSnapshot> = _updates.asSharedFlow()
+    override val state: StateView get() = _updates.replayCache.last().state
+    override val updates: SharedFlow<Snapshot> = _updates.asSharedFlow()
+
+    init {
+        val subscription = engine.subscribe(player.id)
+
+        scope.launch {
+            subscription.collect { snapshot ->
+                _updates.tryEmit(snapshot)
+            }
+        }
+    }
 
     override fun dispatch(command: Command): Result<Unit, Error> {
         return engine.dispatch(player.id, command)

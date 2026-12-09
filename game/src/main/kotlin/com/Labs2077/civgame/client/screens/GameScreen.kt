@@ -32,6 +32,10 @@ import com.labs2077.civilization.core.models.Unit
 import com.labs2077.civilization.core.models.UnitDefinitionId
 import com.labs2077.civilization.engine.Rules
 import com.labs2077.civilization.engine.createEngine
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlin.math.max
 
 /**
@@ -145,11 +149,22 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
 
     private val engine = createEngine(rules, gameState)
 
-    private val clients = civilizations.map { civilization ->
-        LocalClient(
-            player = civilization.player,
-            engine = engine
-        )
+    private val clients: List<LocalClient>
+
+    init {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+        clients = civilizations.map { civilization ->
+            LocalClient(player = civilization.player, engine, scope)
+        }
+
+        clients.forEach { client ->
+            scope.launch {
+                client.updates.collect { snapshot ->
+                    println("client for ${client.player.id}:\t $snapshot")
+                }
+            }
+        }
     }
 
     // TODO: docelowo ziarno pochodzi z ustawień nowej gry lub wczytanego zapisu
