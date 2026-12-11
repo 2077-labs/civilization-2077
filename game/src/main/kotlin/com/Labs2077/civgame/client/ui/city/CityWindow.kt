@@ -17,6 +17,8 @@ import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener
 import com.badlogic.gdx.utils.Scaling
 import com.labs2077.civilization.client.Client
 import com.labs2077.civilization.core.api.Command
+import com.labs2077.civilization.core.api.commands.ConstructBuildingCommand
+import com.labs2077.civilization.core.api.commands.RecruitUnitCommand
 import com.labs2077.civilization.core.common.Result
 import com.labs2077.civilization.core.models.City
 import com.labs2077.civilization.core.models.CivilizationResources
@@ -251,7 +253,10 @@ class CityWindow(
             isDisabled = offer.availability != Availability.Available
             pad(8f, 16f, 8f, 16f)
             onTap {
-                // TODO: Wysłanie komendy budowy budynku do silnika
+                dispatchAndRefresh(
+                    ConstructBuildingCommand(def.id, city.id),
+                    "Zbudowano budynek ${def.displayName} w mieście ${city.name}.",
+                )
             }
         }
 
@@ -327,7 +332,10 @@ class CityWindow(
             isDisabled = offer.availability != Availability.Available
             pad(8f, 16f, 8f, 16f)
             onTap {
-                // TODO: Wysłanie komendy rekrutacji jednostki do silnika
+                dispatchAndRefresh(
+                    RecruitUnitCommand(def.id, city.id),
+                    "Zrekrutowano jednostkę ${def.displayName} w mieście ${city.name}.",
+                )
             }
         }
 
@@ -348,7 +356,7 @@ class CityWindow(
     private fun dispatchAndRefresh(command: Command, successMsg: String) {
         when (val result = client.dispatch(command)) {
             is Result.Success -> {
-                audio.play(AudioCue.BUILD_COMPLETED, 0.8f)
+                audio.play(AudioCue.BUILD_COMPLETED, GameAudio.DEFAULT_UI_SOUND_VOLUME)
                 statusLabel.color = Color(0.45f, 0.95f, 0.55f, 1f)
                 statusLabel.setText(successMsg)
                 refresh()
@@ -356,7 +364,7 @@ class CityWindow(
             }
 
             is Result.Error -> {
-                audio.play(AudioCue.ERROR, 0.8f)
+                audio.play(AudioCue.ERROR, GameAudio.DEFAULT_UI_SOUND_VOLUME)
                 statusLabel.color = Color(1f, 0.4f, 0.4f, 1f)
                 statusLabel.setText(result.error.message)
                 refresh()
@@ -402,7 +410,7 @@ class CityWindow(
         addListener(object : ChangeListener() {
             override fun changed(event: ChangeEvent?, actor: Actor?) {
                 if (isDisabled) return
-                audio.play(AudioCue.UI_CLICK, 0.6f)
+                audio.play(AudioCue.UI_CLICK, GameAudio.DEFAULT_UI_CLICK_VOLUME)
                 action()
             }
         })

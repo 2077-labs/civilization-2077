@@ -23,12 +23,18 @@ data class ProjectedTile(
     /** Koszt ruchu podczas wchodzenia na pole. */
     val cost: Int
         get() = terrain.definition.movementCost
+
+    /** Sprawdza, czy dane pole jest nieprzekraczalne, lub czy znajdują się na nim jednostki. */
+    val blocked
+        get() = !passable || occupied
 }
 
-private data class Node(val position: Hexagon, val spent: Int)
+fun HexagonGrid<ProjectedTile>.findMovementRange(
+    origin: Hexagon, max: Int,
+): Set<Hexagon> {
+    class Node(val position: Hexagon, val spent: Int)
 
-fun HexagonGrid<ProjectedTile>.findMovementRange(start: Hexagon, max: Int): Set<Hexagon> {
-    require(start in this) {
+    require(origin in this) {
         "Współrzędna znajduje się poza obszarem mapy."
     }
     require(max >= 0) {
@@ -40,7 +46,7 @@ fun HexagonGrid<ProjectedTile>.findMovementRange(start: Hexagon, max: Int): Set<
     )
     val visited = mutableSetOf<Hexagon>()
 
-    queue.add(Node(start, spent = 0))
+    queue.add(Node(origin, spent = 0))
 
     while (queue.isNotEmpty()) {
         val current = queue.poll()
@@ -66,7 +72,3 @@ fun HexagonGrid<ProjectedTile>.findMovementRange(start: Hexagon, max: Int): Set<
 
     return visited
 }
-
-/** Sprawdza, czy dane pole jest nieprzekraczalne, lub czy znajdują się na nim jednostki. */
-private val ProjectedTile.blocked
-    get() = !passable || occupied

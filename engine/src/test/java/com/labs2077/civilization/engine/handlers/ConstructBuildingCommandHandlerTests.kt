@@ -9,6 +9,9 @@ import com.labs2077.civilization.core.api.errors.NotEnoughCivilizationResourcesE
 import com.labs2077.civilization.core.api.errors.city.CityNotFoundError
 import com.labs2077.civilization.core.api.errors.city.CityNotOwnedError
 import com.labs2077.civilization.core.api.errors.city.RequiredBuildingsNotPresentError
+import com.labs2077.civilization.core.api.events.BuildingConstructedEvent
+import com.labs2077.civilization.core.api.events.CityResourcesChangedEvent
+import com.labs2077.civilization.core.api.events.CivilizationResourcesChangedEvent
 import com.labs2077.civilization.core.common.Result
 import com.labs2077.civilization.core.models.Building
 import com.labs2077.civilization.core.models.BuildingDefinition
@@ -28,7 +31,9 @@ import com.labs2077.civilization.engine.handlers.shared.Definitions
 import com.labs2077.civilization.engine.handlers.shared.createCivilization
 import com.labs2077.civilization.engine.handlers.shared.createContext
 import com.labs2077.civilization.engine.handlers.shared.createRules
-import org.junit.jupiter.api.Assertions
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertInstanceOf
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.DisplayName
 import org.junit.jupiter.api.Nested
 import org.junit.jupiter.api.Test
@@ -41,7 +46,6 @@ class ConstructBuildingCommandHandlerTests {
     private companion object {
         private const val MAP_WIDTH = 5
         private const val MAP_HEIGHT = 5
-        private val ORIGIN_TILE = Hexagon(0, 0)
         private val CENTER_TILE = Hexagon(2, 2)
     }
 
@@ -95,7 +99,7 @@ class ConstructBuildingCommandHandlerTests {
 
             val error = assertConstructionFailsWith<CityNotFoundError>(Definitions.building, city)
 
-            Assertions.assertEquals(city.id, error.cityId)
+            assertEquals(city.id, error.cityId)
         }
 
         @Test
@@ -104,9 +108,9 @@ class ConstructBuildingCommandHandlerTests {
 
             val error = assertConstructionFailsWith<CityNotOwnedError>(Definitions.building, city)
 
-            Assertions.assertAll(
-                { Assertions.assertEquals(city.id, error.cityId) },
-                { Assertions.assertEquals(enemyCivilization.id, error.owner) },
+            assertAll(
+                { assertEquals(city.id, error.cityId) },
+                { assertEquals(enemyCivilization.id, error.owner) },
             )
         }
     }
@@ -126,7 +130,7 @@ class ConstructBuildingCommandHandlerTests {
                 buildingDefinition, city,
             )
 
-            Assertions.assertEquals(buildingDefinition.id, error.typeId)
+            assertEquals(buildingDefinition.id, error.typeId)
         }
     }
 
@@ -146,9 +150,9 @@ class ConstructBuildingCommandHandlerTests {
                 building.definition, city,
             )
 
-            Assertions.assertAll(
-                { Assertions.assertEquals(city.id, error.cityId) },
-                { Assertions.assertEquals(building.definition.id, error.typeId) },
+            assertAll(
+                { assertEquals(city.id, error.cityId) },
+                { assertEquals(building.definition.id, error.typeId) },
             )
         }
 
@@ -161,9 +165,9 @@ class ConstructBuildingCommandHandlerTests {
             )
 
             // @formatter:off
-            Assertions.assertAll(
-                { Assertions.assertEquals(city.id, error.cityId) },
-                { Assertions.assertEquals(buildingWithDependencies.requiredBuildingTypeIds, error.buildingDefinitionIds) },
+            assertAll(
+                { assertEquals(city.id, error.cityId) },
+                { assertEquals(buildingWithDependencies.requiredBuildingTypeIds, error.buildingDefinitionIds) },
             )
             // @formatter:on
         }
@@ -182,9 +186,9 @@ class ConstructBuildingCommandHandlerTests {
             )
 
             assertAll(
-                { Assertions.assertEquals(ownedCivilization.id, error.civilizationId) },
-                { Assertions.assertEquals(ownedCivilization.resources, error.current) },
-                { Assertions.assertEquals(buildingWithHighCost.cost.civilization, error.required) },
+                { assertEquals(ownedCivilization.id, error.civilizationId) },
+                { assertEquals(ownedCivilization.resources, error.current) },
+                { assertEquals(buildingWithHighCost.cost.civilization, error.required) },
             )
         }
 
@@ -200,12 +204,125 @@ class ConstructBuildingCommandHandlerTests {
             )
 
             assertAll(
-                { Assertions.assertEquals(city.id, error.cityId) },
-                { Assertions.assertEquals(city.resources, error.current) },
-                { Assertions.assertEquals(buildingWithHighCost.cost.city, error.required) },
+                { assertEquals(city.id, error.cityId) },
+                { assertEquals(city.resources, error.current) },
+                { assertEquals(buildingWithHighCost.cost.city, error.required) },
             )
         }
     }
+
+    @Nested
+    @DisplayName("Valid construction")
+    inner class ValidConstruction {
+
+        @Test
+        fun `then add building to city and emit BuildingConstructedEvent`() {
+            val city = createAndAddCity()
+            val definition = Definitions.building
+
+            val events = assertConstructionSucceeds(
+                definition, city,
+            )
+
+            val constructedBuilding = city.buildings.firstOrNull()
+            val buildingConstructedEvent = events.filterIsInstance<BuildingConstructedEvent>()
+                .firstOrNull()
+
+            // Added building
+            assertNotNull(constructedBuilding)
+            assertEquals(definition.id, constructedBuilding!!.definition.id)
+
+            // Emitted event
+            assertNotNull(buildingConstructedEvent)
+            assertEquals(city.id, buildingConstructedEvent!!.cityId)
+            assertEquals(constructedBuilding.id, buildingConstructedEvent.buildingId)
+        }
+
+        @Test
+        fun `then deduct civilization resources and emit CivilizationResourcesChangedEvent`() {
+            ownedCivilization.resources = CivilizationResources(crystals = 100, metals = 100)
+            val city = createAndAddCity()
+            val definition = Definitions.building
+
+            val events = assertConstructionSucceeds(
+                definition, city,
+            )
+
+            // Assert
+            val resourcesChangedEvent = events.filterIsInstance<CivilizationResourcesChangedEvent>()
+                .firstOrNull()
+            val expectedCrystals = 100 - definition.cost.metals
+            val expectedMetals = 100 - definition.cost.metals
+
+            assertAll(
+                {
+                    // Civilization resources
+                    with(ownedCivilization.resources) {
+                        assertEquals(expectedMetals, metals)
+                        assertEquals(expectedCrystals, crystals)
+                    }
+                },
+                {
+                    // Emitted event
+                    assertNotNull(resourcesChangedEvent)
+                    assertEquals(
+                        ownedCivilization.id, resourcesChangedEvent!!.civilizationId,
+                    )
+                    assertEquals(expectedMetals, resourcesChangedEvent.resources.metals)
+                    assertEquals(
+                        expectedCrystals, resourcesChangedEvent.resources.crystals,
+                    )
+                },
+            )
+        }
+
+        @Test
+        fun `then deduct city resources and emit CityResourcesChangedEvent`() {
+            val city = createAndAddCity().apply {
+                resources = CityResources(food = 100)
+            }
+            val definition = Definitions.building
+
+            val events = assertConstructionSucceeds(
+                definition, city,
+            )
+
+            // Assert
+            val resourcesChangedEvent = events.filterIsInstance<CityResourcesChangedEvent>()
+                .firstOrNull()
+            val expectedFood = 100 - definition.cost.food
+
+            assertAll(
+                {
+                    // City resources
+                    assertEquals(expectedFood, city.resources.food)
+                },
+                {
+                    // Emitted event
+                    assertNotNull(resourcesChangedEvent)
+                    assertEquals(city.id, resourcesChangedEvent!!.cityId)
+                    assertEquals(expectedFood, resourcesChangedEvent.resources.food)
+                },
+            )
+        }
+
+        @Test
+        fun `then constructed building has valid settings`() {
+            val city = createAndAddCity()
+            val definition = Definitions.building
+
+            assertConstructionSucceeds(definition, city)
+
+            val building = city.buildings.first()
+
+            assertAll(
+                { assertEquals(city.id, building.city.id) },
+                { assertEquals(definition.id, building.definition.id) },
+            )
+        }
+    }
+
+    // TODO: Test if the building can be actually created!
 
     private fun createCity(
         civilization: Civilization = ownedCivilization,
@@ -233,9 +350,22 @@ class ConstructBuildingCommandHandlerTests {
         val result = handle(definition, city)
 
         if (result !is Result.Error) {
-            throw AssertionFailedError("Recruitment should fail.", Error::class.simpleName, result)
+            throw AssertionFailedError("Construction should fail.", Error::class.simpleName, result)
         }
-        return Assertions.assertInstanceOf(E::class.java, result.error)
+        return assertInstanceOf(E::class.java, result.error)
+    }
+
+    private fun assertConstructionSucceeds(
+        definition: BuildingDefinition, city: City,
+    ): List<Event> {
+        val result = handle(definition, city)
+
+        if (result !is Result.Success) {
+            throw AssertionFailedError(
+                "Construction should succeed.", Error::class.simpleName, result
+            )
+        }
+        return result.value
     }
 
     private fun handle(definition: BuildingDefinition, city: City): Result<List<Event>, Error> {

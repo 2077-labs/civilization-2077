@@ -1,5 +1,6 @@
 package com.Labs2077.civgame.client.assets
 
+import com.Labs2077.civgame.client.assets.audio.AudioCue
 import com.Labs2077.civgame.client.assets.audio.SfxId
 import com.Labs2077.civgame.client.decoration.DecorationId
 import com.badlogic.gdx.audio.Sound
@@ -45,6 +46,14 @@ interface AssetProvider {
         animation: String,
         mode: Animation.PlayMode = Animation.PlayMode.LOOP,
     ): Animation<TextureRegion>
+
+    fun unitAnimationDuration(
+        civilizationId: CivilizationId,
+        unitTypeId: UnitDefinitionId,
+        animation: String,
+    ): Float
+
+    fun determineAttackStartSound(unitTypeId: UnitDefinitionId): AudioCue
 
     fun terrain(id: TerrainDefinitionId): TextureRegion
 

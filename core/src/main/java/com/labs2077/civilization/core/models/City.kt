@@ -21,6 +21,10 @@ class City(
     buildings: List<Building> = emptyList(),
     var automaticallyClaimTiles: Boolean = true,
 ) {
+    companion object {
+        const val DEFAULT_NAME = "Miasto"
+    }
+
     var name: String = ""
         set(value) {
             require(value.isNotBlank()) {
@@ -194,10 +198,4 @@ class City(
     private fun Hexagon.isWithinAllowedDistanceFromCityCenter(): Boolean {
         return distanceTo(position) <= level.maximumCityRadius
     }
-}
-
-// TODO: Move to the right command handler.
-fun BuildingDefinition.canBeConstructedIn(city: City): Boolean {
-    val buildingTypeIds = city.getBuildingTypes()
-    return requiredBuildingTypeIds.all { it in buildingTypeIds }
 }

@@ -6,7 +6,7 @@ import com.labs2077.civilization.core.api.Event
 import com.labs2077.civilization.core.api.commands.MoveUnitCommand
 import com.labs2077.civilization.core.api.errors.MoveUnitDestinationNotPassableError
 import com.labs2077.civilization.core.api.errors.MoveUnitDestinationOccupiedError
-import com.labs2077.civilization.core.api.errors.MoveUnitDestinationOutOfBounds
+import com.labs2077.civilization.core.api.errors.MoveUnitDestinationOutOfBoundsError
 import com.labs2077.civilization.core.api.errors.MoveUnitDestinationTooFarAwayError
 import com.labs2077.civilization.core.api.errors.NotEnoughMovementPointsError
 import com.labs2077.civilization.core.api.errors.UnitNotFoundError
@@ -170,7 +170,7 @@ class MoveUnitCommandHandlerTests {
         fun `given destination is outside map then return MoveUnitDestinationOutOfBounds`() {
             val unit = createAndAddUnit(position = INNER_CORNER_TILE)
 
-            val error = assertMoveFailsWith<MoveUnitDestinationOutOfBounds>(
+            val error = assertMoveFailsWith<MoveUnitDestinationOutOfBoundsError>(
                 unit, OUTER_CORNER_TILE,
             )
 
