@@ -174,6 +174,9 @@ class GameAssets : Disposable, AssetProvider {
         return common.findRegion("icon_ui_$id") ?: missing
     }
 
+    override fun uiFrames(id: String): Array<out TextureRegion> =
+        framesOrMissing(common.findRegions("icon_ui_$id"))
+
     override fun sound(sound: SfxId): Sound {
         return am.get(sound.path, Sound::class.java)
     }

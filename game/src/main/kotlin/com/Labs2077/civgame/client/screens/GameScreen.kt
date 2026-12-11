@@ -19,9 +19,14 @@ import com.Labs2077.civgame.client.ui.UiScreen
 import com.Labs2077.civgame.client.ui.city.CityWindow
 import com.Labs2077.civgame.client.ui.city.CityWindowModel
 import com.Labs2077.civgame.client.units.UnitAnimation
+import com.badlogic.gdx.graphics.g2d.Animation
+import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.math.Vector2
+import com.badlogic.gdx.scenes.scene2d.ui.ImageButton
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.scenes.scene2d.ui.Label
+import com.badlogic.gdx.scenes.scene2d.ui.ProgressBar
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.labs2077.civilization.client.Client
@@ -43,7 +48,6 @@ import com.labs2077.civilization.core.models.UnitDefinitionId
 import com.labs2077.civilization.engine.Rules
 import com.labs2077.civilization.engine.createEngine
 import kotlin.math.max
-import com.badlogic.gdx.scenes.scene2d.ui.ProgressBar
 
 /**
  * Ekran rozgrywki wyświetlający siatkę heksagonalną z losowymi skupiskami terenów,
@@ -108,8 +112,22 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
     // Etykieta wyświetlająca informację o zaznaczonej jednostce.
     private lateinit var selectionLabel: Label
 
-    // Pasek pokazujący poziom zdrowia zaznaczonej jednostki
+    // Pasek pokazujący poziom zdrowia zaznaczonej jednostki.
     private lateinit var healthBar: ProgressBar
+
+    // Etykieta wyświetlająca aktualny numer tury.
+    private lateinit var turnLabel: Label
+
+    // Animacja przycisku kończenia tury.
+    private lateinit var endTurnAnimation: Animation<TextureRegion>
+    private lateinit var endTurnButton: ImageButton
+    private lateinit var endTurnDrawable: TextureRegionDrawable
+
+    // Czas odtwarzania animacji.
+    private var endTurnAnimationTime = 0f
+
+    // Informacja, czy animacja jest aktualnie odtwarzana.
+    private var isEndTurnAnimating = false
 
     /*
      * Miasta startowe cywilizacji: pierwsza cywilizacja trafia na początek listy przechodnich
@@ -287,6 +305,17 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         return liveSprites + phantomSprites
     }
 
+    private fun initializeEndTurnAnimation() {
+        val frames = game.assets.uiFrames("endturn")
+
+        endTurnAnimation = Animation(
+            1f / frames.size,
+            frames
+        )
+
+        endTurnAnimation.playMode = Animation.PlayMode.NORMAL
+    }
+
     /** Aktualizuje elementy HUD (m.in. etykietę wybranej jednostki) po zmianie stanu gry. */
     private fun refreshHud() {
         val unit = selectedUnit
@@ -305,11 +334,37 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         }
     }
 
+    private fun refreshTurnLabel(turnNumber: Int) {
+        turnLabel.setText("Tura: $turnNumber")
+    }
+    private fun playEndTurnAnimation() {
+        endTurnAnimationTime = 0f
+        isEndTurnAnimating = true
+        endTurnButton.isDisabled = true
+    }
+
+    private fun onEndTurnClicked() {
+        if (isEndTurnAnimating) return
+
+        playEndTurnAnimation()
+    }
+
     /** Buduje górny pasek narzędziowy Scene2D nad obszarem renderowanej mapy. */
     override fun build(root: Table) {
+        initializeEndTurnAnimation()
+
         val menuButton = TextButton("Menu", skin).apply {
             pad(10f, 30f, 10f, 30f)
             onClick { switchTo(MenuScreen(game)) }
+        }
+        endTurnDrawable = TextureRegionDrawable(
+            endTurnAnimation.keyFrames.first()
+        )
+
+        endTurnButton = ImageButton(endTurnDrawable).apply {
+            onClick {
+                onEndTurnClicked()
+            }
         }
         selectionLabel = label("Nie wybrano jednostki").apply {
             setPosition(30f, 30f)
@@ -321,8 +376,11 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             isVisible = false
         }
 
+        turnLabel = label("Tura: 1")
+
         val buttons = Table().apply {
             add(menuButton)
+            add(turnLabel).padLeft(20f)
         }
 
         root.pad(30f)
@@ -332,8 +390,12 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             .left()
             .padTop(10f)
             .row()
-        root.add()
+        root.add(endTurnButton)
             .expand()
+            .right()
+            .bottom()
+            .size(110f)
+            .pad(20f)
             .row()
 
         stage.addActor(selectionLabel)
@@ -343,6 +405,22 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
     override fun update(delta: Float) {
         time += delta
         combatAnimator.update(delta)
+
+        if (!isEndTurnAnimating) return
+
+        endTurnAnimationTime += delta
+
+        if (endTurnAnimation.isAnimationFinished(endTurnAnimationTime)) {
+            isEndTurnAnimating = false
+            endTurnAnimationTime = 0f
+            endTurnDrawable.region = endTurnAnimation.keyFrames.first()
+            endTurnButton.isDisabled = false
+        } else {
+            endTurnDrawable.region = endTurnAnimation.getKeyFrame(
+                endTurnAnimationTime,
+                false
+            )
+        }
     }
 
     override fun onResize(width: Int, height: Int) {
