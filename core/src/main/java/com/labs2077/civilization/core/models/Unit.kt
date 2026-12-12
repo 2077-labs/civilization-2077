@@ -1,10 +1,12 @@
 package com.labs2077.civilization.core.models
 
 import com.labs2077.civilization.core.api.Event
-import com.labs2077.civilization.core.api.events.attack.UnitDamagedEvent
 import com.labs2077.civilization.core.api.events.UnitHealthUpdatedEvent
 import com.labs2077.civilization.core.api.events.UnitMovedEvent
 import com.labs2077.civilization.core.api.events.UnitMovementUpdatedEvent
+import com.labs2077.civilization.core.api.events.attack.UnitDamagedEvent
+import com.labs2077.civilization.core.polyfill.derived
+import kotlin.properties.Delegates
 import kotlin.uuid.Uuid
 
 @JvmInline
@@ -36,6 +38,14 @@ class Unit(
     init {
         this.health = health
         this.movement = movement
+    }
+
+    // TODO: Przy wprowadzaniu warunków pogodowych, należy
+    //       dodać do jednostek pole vision (tak samo jak teraz jest movement),
+    //       a następnie w visibleTiles ustawić source na { position to vision }.
+
+    val visibleTiles: Set<Hexagon> by Delegates.derived(source = { position }) {
+        it.area(distance = definition.vision)
     }
 
     var hasMovedThisTurn: Boolean = false
@@ -70,6 +80,7 @@ class Unit(
     }
 
     /** Oznacza, że jednostka wykonała w tej turze atak. */
+    // TODO: Można chyba przerobić na getter (return this.movement < definition.movement)?
     fun markAttacked() {
         hasAttackedThisTurn = true
     }
