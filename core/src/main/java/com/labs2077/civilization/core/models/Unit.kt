@@ -44,7 +44,7 @@ class Unit(
     //       dodać do jednostek pole vision (tak samo jak teraz jest movement),
     //       a następnie w visibleTiles ustawić source na { position to vision }.
 
-    val visibleTiles: Set<Hexagon> by Delegates.derived(source = { position }) {
+    val visibleArea: Set<Hexagon> by Delegates.derived(source = { position }) {
         it.area(distance = definition.vision)
     }
 

@@ -3,6 +3,8 @@ package com.labs2077.civilization.core.models
 import com.labs2077.civilization.core.api.Event
 import com.labs2077.civilization.core.api.events.BuildingConstructedEvent
 import com.labs2077.civilization.core.api.events.CityResourcesChangedEvent
+import com.labs2077.civilization.core.polyfill.derived
+import kotlin.properties.Delegates
 import kotlin.uuid.Uuid
 
 @JvmInline
@@ -68,6 +70,18 @@ class City(
 
     val territory: Set<Hexagon> get() = _territory.toSet()
     val buildings: List<Building> get() = _buildings.values.toList()
+
+    // Miasto widzi całe swoje terytorium oraz jeden dodatkowy rządek kafelków.
+    val visibleArea by Delegates.derived({ _territory }) { it ->
+        val visible = it.flatMapTo(mutableSetOf()) {
+            it.neighbors()
+        }
+        // Dla miasta złożonego z minimum dwóch kafelków, każdy z nich jest sąsiadem innego,
+        // dlatego `land.neighbors()` pokryje automatycznie również całe jego terytorium.
+        // Jedynym wyjątkiem jest miasto zawierające tylko jeden kafelek (środek
+        // nie ma sąsiadów) - stąd `+ position`.
+        visible + position
+    }
 
     fun add(land: Hexagon) {
         require(land !in territory) {
