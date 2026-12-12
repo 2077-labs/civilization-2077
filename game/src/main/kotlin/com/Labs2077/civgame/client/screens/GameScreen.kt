@@ -33,9 +33,6 @@ import com.labs2077.civilization.client.Client
 import com.labs2077.civilization.core.api.commands.AttackUnitCommand
 import com.labs2077.civilization.core.api.commands.MoveUnitCommand
 import com.labs2077.civilization.core.common.Result
-import com.labs2077.civilization.core.map_generation.ClusterMapGenerator
-import com.labs2077.civilization.core.map_generation.MapGenerationConfig
-import com.labs2077.civilization.core.map_generation.MapGenerator
 import com.labs2077.civilization.core.models.City
 import com.labs2077.civilization.core.models.Civilization
 import com.labs2077.civilization.core.models.GameState
@@ -45,6 +42,9 @@ import com.labs2077.civilization.core.models.TerrainMap
 import com.labs2077.civilization.core.models.Unit
 import com.labs2077.civilization.core.models.UnitAbility
 import com.labs2077.civilization.core.models.UnitDefinitionId
+import com.labs2077.civilization.core.services.map.EntropyMapGenerator
+import com.labs2077.civilization.core.services.map.MapGenerationConfig
+import com.labs2077.civilization.core.services.map.MapGenerator
 import com.labs2077.civilization.engine.Rules
 import com.labs2077.civilization.engine.createEngine
 import kotlin.math.max
@@ -92,11 +92,17 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
     )
 
     /** TODO: Domyślnie oczywiście mapa generowana w silniku i jedynie wykorzystywana w ekranie gry */
-    private val mapGenerator: MapGenerator = ClusterMapGenerator()
-    private val worldMap: TerrainMap = mapGenerator.generate(
-        config = MapGenerationConfig(MAP_WIDTH, MAP_HEIGHT, MAP_SEED),
+    private val mapGenerator: MapGenerator = EntropyMapGenerator()
+    private val generatedMap = mapGenerator.generate(
+        config = MapGenerationConfig(
+            MAP_WIDTH,
+            MAP_HEIGHT,
+            MAP_SEED,
+            playerCount = initialCivilizations.size
+        ),
         terrains = game.terrainRuleset
     )
+    private val worldMap: TerrainMap = generatedMap.map
     private val worldTiles = worldMap.tiles.toList()
     private var activeCityWindow: CityWindow? = null
 
@@ -115,6 +121,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
     // Pasek pokazujący poziom zdrowia zaznaczonej jednostki.
     private lateinit var healthBar: ProgressBar
 
+
     // Etykieta wyświetlająca aktualny numer tury.
     private lateinit var turnLabel: Label
 
@@ -129,17 +136,9 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
     // Informacja, czy animacja jest aktualnie odtwarzana.
     private var isEndTurnAnimating = false
 
-    /*
-     * Miasta startowe cywilizacji: pierwsza cywilizacja trafia na początek listy przechodnich
-     * kafelków, a ostatnia na jej koniec, aby rozsunąć miasta na mapie.
-     */
     private val civilizations: List<Civilization> =
         initialCivilizations.onEachIndexed { index, civilization ->
-            val position =
-                passableList[index * (passableList.size - 1) / max(
-                    1,
-                    initialCivilizations.size - 1
-                )]
+            val position = generatedMap.startPositions[index]
             val city = City(
                 civilization = civilization,
                 name = "Miasto ${index + 1}",
