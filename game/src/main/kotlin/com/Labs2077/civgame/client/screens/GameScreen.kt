@@ -12,6 +12,7 @@ import com.Labs2077.civgame.client.input.MapInputController
 import com.Labs2077.civgame.client.rendering.CitySprite
 import com.Labs2077.civgame.client.rendering.DecorationLayer
 import com.Labs2077.civgame.client.rendering.HexLayout
+import com.Labs2077.civgame.client.rendering.TileVisibilityState
 import com.Labs2077.civgame.client.rendering.UnitSprite
 import com.Labs2077.civgame.client.rendering.WorldRenderer
 import com.Labs2077.civgame.client.rendering.camera.GameCamera
@@ -147,6 +148,9 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             )
             civilization.add(city)
         }
+
+    private val visibilityCivilization: Civilization = civilizations.first()
+    private val exploredTiles = mutableSetOf<Hexagon>()
 
     private val units: List<Unit> = createDemoUnits()
 
@@ -607,13 +611,47 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         activeCityWindow = null
     }
 
+    private fun isTileCurrentlyVisible(position: Hexagon): Boolean {
+        return visibilityCivilization.units.any { unit ->
+            unit.isAlive &&
+                    unit.position.distanceTo(position) <= unit.definition.vision
+        }
+    }
+
+    private fun updateExploredTiles() {
+        worldTiles.forEach { tile ->
+            if (isTileCurrentlyVisible(tile.position)) {
+                exploredTiles.add(tile.position)
+            }
+        }
+    }
+
+    private fun tileVisibility(position: Hexagon): TileVisibilityState {
+        return when {
+            isTileCurrentlyVisible(position) ->
+                TileVisibilityState.VISIBLE
+
+            position in exploredTiles ->
+                TileVisibilityState.EXPLORED
+
+            else ->
+                TileVisibilityState.UNEXPLORED
+        }
+    }
+
     override fun drawBackground(delta: Float) {
-        /*
-         * Zachowujemy kolejność warstw:
-         * najpierw kafelki terenu, a następnie obiekty świata (miasta, dekoracje i jednostki)
-         * scalane w jednym przebiegu z sortowaniem po osi Y.
-         */
-        worldRenderer.renderTiles(tiles = worldTiles, camera = worldCamera, hexSize = hexSize)
+        // Aktualizujemy pamięć odkrytych kafelków.
+        updateExploredTiles()
+
+        // Rysujemy teren z uwzględnieniem mgły wojny.
+        worldRenderer.renderTiles(
+            tiles = worldTiles,
+            camera = worldCamera,
+            hexSize = hexSize,
+            visibilityOf = ::tileVisibility
+        )
+
+        // Rysujemy miasta, dekoracje i jednostki.
         worldRenderer.renderWorldObjects(
             cities = citySprites(),
             decorations = decorationSprites,
@@ -621,8 +659,10 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             camera = worldCamera,
             hexSize = hexSize,
             stateTime = time,
-            fadeOccluders = true
+            fadeOccluders = true,
+            visibilityOf = ::tileVisibility
         )
+
         worldRenderer.renderCombatTexts(
             texts = combatAnimator.floatingTexts(),
             camera = worldCamera,
