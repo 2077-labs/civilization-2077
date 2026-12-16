@@ -7,4 +7,4 @@ import com.labs2077.civilization.core.models.UnitId
 
 data class MoveUnitDestinationNotPassableError(
     val unitId: UnitId, val destination: Hexagon, val terrainDefinitionId: TerrainDefinitionId,
-) : Error("Miejsce docelowe jest nieosiągalne: $unitId (cel = ${destination}, ${terrainDefinitionId}).")
+) : Error("Miejsce docelowe jest nieosiągalne: (cel = ${destination}).")
