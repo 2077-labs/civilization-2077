@@ -19,19 +19,22 @@ import com.Labs2077.civgame.client.rendering.camera.GameCamera
 import com.Labs2077.civgame.client.ui.UiScreen
 import com.Labs2077.civgame.client.ui.city.CityWindow
 import com.Labs2077.civgame.client.ui.city.CityWindowModel
+import com.Labs2077.civgame.client.ui.hud.BottomBarModel
+import com.Labs2077.civgame.client.ui.hud.BottomHudBar
+import com.Labs2077.civgame.client.ui.hud.UnitAction
 import com.Labs2077.civgame.client.units.UnitAnimation
 import com.badlogic.gdx.graphics.g2d.Animation
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.math.Vector2
-import com.badlogic.gdx.scenes.scene2d.ui.ImageButton
-import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
 import com.badlogic.gdx.math.Vector3
+import com.badlogic.gdx.scenes.scene2d.ui.ImageButton
 import com.badlogic.gdx.scenes.scene2d.ui.Label
-import com.badlogic.gdx.scenes.scene2d.ui.ProgressBar
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
 import com.labs2077.civilization.client.Client
 import com.labs2077.civilization.core.api.commands.AttackUnitCommand
+import com.labs2077.civilization.core.api.commands.FoundCityCommand
 import com.labs2077.civilization.core.api.commands.MoveUnitCommand
 import com.labs2077.civilization.core.common.Result
 import com.labs2077.civilization.core.models.City
@@ -48,7 +51,6 @@ import com.labs2077.civilization.core.services.map.MapGenerationConfig
 import com.labs2077.civilization.core.services.map.MapGenerator
 import com.labs2077.civilization.engine.Rules
 import com.labs2077.civilization.engine.createEngine
-import kotlin.math.max
 
 /**
  * Ekran rozgrywki wyświetlający siatkę heksagonalną z losowymi skupiskami terenów,
@@ -116,11 +118,9 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
     // Jednostka aktualnie zaznaczona przez gracza.
     private var selectedUnit: Unit? = null
 
-    // Etykieta wyświetlająca informację o zaznaczonej jednostce.
-    private lateinit var selectionLabel: Label
-
-    // Pasek pokazujący poziom zdrowia zaznaczonej jednostki.
-    private lateinit var healthBar: ProgressBar
+    // Reprezentuje dolny pasek HUD z informacjami o zaznaczonej jednostce i jej akcjach.
+    private val bottomBarModel = BottomBarModel()
+    private lateinit var bottomBar: BottomHudBar
 
 
     // Etykieta wyświetlająca aktualny numer tury.
@@ -210,6 +210,8 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         val combatDefinition = game.unitRuleset.definitions[UnitDefinitionId("soldier")]
             ?: game.unitRuleset.definitions.values.firstOrNull { UnitAbility.ATTACK in it.abilities }
             ?: error("Brak jednostki bojowej w rulesecie jednostek")
+        val settlerDefinition = game.unitRuleset.definitions.values
+            .firstOrNull { UnitAbility.FOUND_CITY in it.abilities }
 
         val cityPositions = civilizations.flatMap { it.cities }
             .map { it.position }
@@ -241,7 +243,30 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
                 }
         }
 
-        return spawnPair() + spawnPair(health = 1)
+        val settlers = if (settlerDefinition != null) {
+            val occupiedTerritories = civilizations
+                .flatMap { it.cities }
+                .flatMapTo(mutableSetOf()) { it.territory }
+            val validSpot = free.firstOrNull { pos ->
+                (pos.neighbors() + pos).none { it in occupiedTerritories }
+            }
+            if (validSpot != null) {
+                free.remove(validSpot)
+                listOf(
+                    Unit(
+                        definition = settlerDefinition,
+                        civilization = civilizations.first(),
+                        position = validSpot,
+                    ).also(civilizations.first()::add)
+                )
+            } else {
+                emptyList()
+            }
+        } else {
+            emptyList()
+        }
+
+        return spawnPair() + spawnPair(health = 1) + settlers
     }
 
     /**
@@ -319,27 +344,22 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         endTurnAnimation.playMode = Animation.PlayMode.NORMAL
     }
 
-    /** Aktualizuje elementy HUD (m.in. etykietę wybranej jednostki) po zmianie stanu gry. */
+    /** Aktualizuje elementy HUD po zmianie stanu gry. */
     private fun refreshHud() {
-        val unit = selectedUnit
-        if (unit != null && unit.isAlive) {
-            healthBar.value =
-                unit.health.toFloat() / unit.definition.health.toFloat()
-            healthBar.isVisible = true
-            selectionLabel.setText(
-                "Wybrano ${unit.definition.displayName} (HP ${unit.health}/${unit.definition.health}, gracz ${unit.civilization.id})"
-            )
+        // Sprawdzamy także obecność na liście cywilizacji.
+        val unit = selectedUnit?.takeIf { it.isAlive && it in it.civilization.units }
+        if (unit != null) {
+            bottomBar.showUnit(unit, bottomBarModel.actionsFor(unit))
         } else {
             selectedUnit = null
-            healthBar.value = 0f
-            healthBar.isVisible = false
-            selectionLabel.setText("Nie wybrano jednostki")
+            bottomBar.clearUnit()
         }
     }
 
     private fun refreshTurnLabel(turnNumber: Int) {
         turnLabel.setText("Tura: $turnNumber")
     }
+
     private fun playEndTurnAnimation() {
         endTurnAnimationTime = 0f
         isEndTurnAnimating = true
@@ -347,7 +367,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
     }
 
     private fun onEndTurnClicked() {
-        if (isEndTurnAnimating) return
+        if (isEndTurnAnimating || combatAnimator.isPlaying) return
 
         playEndTurnAnimation()
     }
@@ -360,49 +380,45 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             pad(10f, 30f, 10f, 30f)
             onClick { switchTo(MenuScreen(game)) }
         }
+
         endTurnDrawable = TextureRegionDrawable(
             endTurnAnimation.keyFrames.first()
         )
-
         endTurnButton = ImageButton(endTurnDrawable).apply {
             onClick {
                 onEndTurnClicked()
             }
         }
-        selectionLabel = label("Nie wybrano jednostki").apply {
-            setPosition(30f, 30f)
-        }
-
-        healthBar = ProgressBar(0f, 1f, 0.01f, false, skin, "health").apply {
-            setPosition(30f, 10f)
-            setSize(260f, 22f)
-            isVisible = false
-        }
-
         turnLabel = label("Tura: 1")
 
-        val buttons = Table().apply {
+        val topBar = Table().apply {
             add(menuButton)
             add(turnLabel).padLeft(20f)
         }
 
-        root.pad(30f)
-            .top()
-        root.add(buttons)
-            .colspan(3)
+        bottomBar = BottomHudBar(
+            skin = skin,
+            audio = game.gameAudio,
+            endTurnButton = endTurnButton,
+            onAction = ::handleUnitAction,
+            assets = game.assets
+        )
+
+        root.add(topBar)
             .left()
-            .padTop(10f)
-            .row()
-        root.add(endTurnButton)
-            .expand()
-            .right()
-            .bottom()
-            .size(110f)
-            .pad(20f)
+            .top()
+            .pad(24f, 24f, 0f, 24f)
             .row()
 
-        stage.addActor(selectionLabel)
-        stage.addActor(healthBar)
+        // Środkowa część pozostaje pusta — pod spodem renderowana jest mapa.
+        root.add()
+            .expand()
+            .fill()
+            .row()
+
+        root.add(bottomBar)
+            .growX()
+            .bottom()
     }
 
     override fun update(delta: Float) {
@@ -515,15 +531,14 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
 
         if (currentSelected == null) {
             selectedUnit = null
-            selectionLabel.setText(
-                "Brak jednostki na tym polu (${hexCoordinate.q}, ${hexCoordinate.r})"
-            )
+            refreshHud()
+            bottomBar.showStatus("Brak jednostki na tym polu (${hexCoordinate.q}, ${hexCoordinate.r})")
             return
         }
 
         val client = clientFor(currentSelected.civilization.player.id)
         if (client == null) {
-            selectionLabel.setText("Nie znaleziono klienta dla jednostki")
+            bottomBar.showError("Nie znaleziono klienta dla jednostki")
             return
         }
 
@@ -531,7 +546,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             is Result.Success -> refreshHud()
             is Result.Error -> {
                 game.gameAudio.play(AudioCue.ERROR, GameAudio.DEFAULT_UI_SOUND_VOLUME)
-                selectionLabel.setText(result.error.message)
+                bottomBar.showError(result.error.message)
             }
         }
     }
@@ -553,7 +568,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         // TODO: MOCK do czasu wprowadzenia tur: klientem jest właściciel aktualnie zaznaczonej jednostki.
         val client = clientFor(attacker.civilization.player.id)
         if (client == null) {
-            selectionLabel.setText("Nie znaleziono klienta dla atakującej jednostki")
+            bottomBar.showError("Nie znaleziono klienta dla atakującej jednostki")
             return
         }
 
@@ -565,7 +580,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
 
         when (val result = client.dispatch(AttackUnitCommand(attacker.id, target.id))) {
             is Result.Success -> {
-                selectionLabel.setText(
+                bottomBar.showStatus(
                     "${attacker.definition.displayName} atakuje ${target.definition.displayName}!"
                 )
                 combatAnimator.play(result.value, snapshots)
@@ -573,7 +588,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
 
             is Result.Error -> {
                 game.gameAudio.play(AudioCue.ERROR, GameAudio.DEFAULT_UI_SOUND_VOLUME)
-                selectionLabel.setText(result.error.message)
+                bottomBar.showError(result.error.message)
             }
         }
     }
@@ -583,7 +598,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         // TODO: Odwoływanie się do aktualnego klienta w turze.
         val client = clientFor(city.civilization.player.id)
         if (client == null) {
-            selectionLabel.setText("Nie znaleziono klienta dla miasta")
+            bottomBar.showError("Nie znaleziono klienta dla miasta")
             return
         }
 
@@ -609,6 +624,81 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
     private fun closeCityWindow() {
         activeCityWindow?.remove()
         activeCityWindow = null
+    }
+
+    /** Obsługuje akcję wybraną z dolnego paska dla aktualnie zaznaczonej jednostki. */
+    private fun handleUnitAction(action: UnitAction) {
+        if (combatAnimator.isPlaying) return
+        val unit = selectedUnit?.takeIf { it.isAlive && it in it.civilization.units } ?: return
+
+        when (action) {
+            UnitAction.FoundCity -> performFoundCity(unit)
+            UnitAction.Fortify -> performFortify(unit)
+            UnitAction.Disband -> performDisband(unit)
+        }
+    }
+
+    /**
+     * Wysyła do silnika polecenie ufortyfikowania zaznaczonej jednostki.
+     */
+    private fun performFortify(unit: Unit) {
+        // TODO: Znowu zmockowane pozyskiwanie klienta
+        val client = clientFor(unit.civilization.player.id)
+        if (client == null) {
+            bottomBar.showError("Nie znaleziono klienta dla jednostki")
+            return
+        }
+
+        // TODO: Wywołać komendę silnika po jej dodaniu i na Result.Success odświeżyć HUD.
+        bottomBar.showStatus("[MOCK] Ufortyfikowano jednostkę: ${unit.definition.displayName}")
+        refreshHud()
+    }
+
+    /**
+     * Wysyła do silnika polecenie trwałego rozwiązania zaznaczonej jednostki.
+     */
+    private fun performDisband(unit: Unit) {
+        // TODO: Znowu zmockowane pozyskiwanie klienta
+        val client = clientFor(unit.civilization.player.id)
+        if (client == null) {
+            bottomBar.showError("Nie znaleziono klienta dla jednostki")
+            return
+        }
+
+        // TODO: Wywołać komendę silnika po jej dodaniu,
+        // a po sukcesie zatrzymać ewentualne pętle audio jednostki (LoopSource.Unit(unit.id)), wyczyścić selectedUnit i odświeżyć HUD.
+        bottomBar.showStatus("[MOCK] Rozwiązano jednostkę: ${unit.definition.displayName}")
+        refreshHud()
+    }
+
+    /**
+     * Wysyła do silnika polecenie założenia miasta przez zaznaczonego osadnika.
+     * Po sukcesie odtwarza dźwięk, usuwa dekoracje z nowego pola miasta i odświeża HUD.
+     */
+    private fun performFoundCity(unit: Unit) {
+        // TODO: Znowu zmockowane pozyskiwanie klienta
+        val client = clientFor(unit.civilization.player.id)
+        if (client == null) {
+            bottomBar.showError("Nie znaleziono klienta dla jednostki")
+            return
+        }
+
+        when (val result = client.dispatch(FoundCityCommand(unit.id))) {
+            is Result.Success -> {
+                game.gameAudio.play(AudioCue.CITY_FOUNDED, GameAudio.DEFAULT_UI_SOUND_VOLUME)
+                selectedUnit = null
+                // Przebudowujemy warstwę dekoracji, żeby usunąć je spod nowo założonego miasta.
+                decorationSprites = buildDecorations()
+                refreshHud()
+                bottomBar.showSuccess("Założono nowe miasto!")
+            }
+
+            is Result.Error -> {
+                game.gameAudio.play(AudioCue.ERROR, GameAudio.DEFAULT_UI_SOUND_VOLUME)
+                bottomBar.showError(result.error.message)
+                refreshHud()
+            }
+        }
     }
 
     private fun isTileCurrentlyVisible(position: Hexagon): Boolean {

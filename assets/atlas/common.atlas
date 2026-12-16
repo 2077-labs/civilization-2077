@@ -384,7 +384,7 @@ deco_scrap_plates
   index: 2
 deco_scrap_plates
   rotate: false
-  xy: 1807, 413
+  xy: 1807, 379
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
@@ -426,7 +426,7 @@ deco_swamp_pipe
   index: 2
 deco_swamp_sludge
   rotate: false
-  xy: 1425, 217
+  xy: 1459, 217
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
@@ -440,7 +440,7 @@ deco_swamp_sludge
   index: 2
 deco_swamp_sludge
   rotate: false
-  xy: 1807, 387
+  xy: 1807, 353
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
@@ -641,7 +641,7 @@ icon_ui_cursor
   orig: 32, 32
   offset: 0, 0
   index: -1
-icon_ui_defense
+icon_ui_disband
   rotate: false
   xy: 1357, 209
   size: 32, 32
@@ -991,16 +991,30 @@ icon_ui_endturn
   orig: 256, 256
   offset: 0, 0
   index: 48
-icon_ui_move
+icon_ui_fortify
   rotate: false
   xy: 1807, 439
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
   index: -1
-icon_ui_selection
+icon_ui_found_city
   rotate: false
   xy: 1391, 209
+  size: 32, 32
+  orig: 32, 32
+  offset: 0, 0
+  index: -1
+icon_ui_move
+  rotate: false
+  xy: 1807, 405
+  size: 32, 32
+  orig: 32, 32
+  offset: 0, 0
+  index: -1
+icon_ui_selection
+  rotate: false
+  xy: 1425, 209
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
