@@ -15,6 +15,11 @@ sealed interface Audience {
     data class Private(val recipients: Set<CivilizationId>) : Audience {
         constructor(recipient: CivilizationId) : this(setOf(recipient))
     }
+
+    operator fun contains(recipient: CivilizationId) = when (this) {
+        is Public -> true
+        is Private -> recipient in recipients
+    }
 }
 
 sealed interface Location {
@@ -23,5 +28,10 @@ sealed interface Location {
 
     data class Exact(val positions: Set<Hexagon>) : Location {
         constructor(position: Hexagon) : this(setOf(position))
+    }
+
+    operator fun contains(position: Hexagon) = when (this) {
+        is None -> true
+        is Exact -> position in positions
     }
 }
