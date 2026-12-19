@@ -15,6 +15,22 @@ interface CityView {
     val position: Hexagon
 }
 
+data class ExploredCityView(
+    override val id: CityId,
+    override val civilizationId: CivilizationId,
+    override val name: String,
+    override val level: CityLevelDefinition,
+    override val position: Hexagon,
+) : CityView
+
+fun City.toExploredView() = ExploredCityView(
+    id = id,
+    civilizationId = civilization.id,
+    name = name,
+    level = level,
+    position = position,
+)
+
 data class SimpleCityView(
     override val id: CityId,
     override val civilizationId: CivilizationId,
