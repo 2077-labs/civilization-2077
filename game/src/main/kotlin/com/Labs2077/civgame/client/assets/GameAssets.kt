@@ -177,6 +177,15 @@ class GameAssets : Disposable, AssetProvider {
     override fun uiFrames(id: String): Array<out TextureRegion> =
         framesOrMissing(common.findRegions("icon_ui_$id"))
 
+    override fun uiAnimation(
+        id: String,
+        duration: Float,
+        mode: Animation.PlayMode,
+    ): Animation<TextureRegion> {
+        val frames = uiFrames(id)
+        return Animation(duration / frames.size, frames, mode)
+    }
+
     override fun sound(sound: SfxId): Sound {
         return am.get(sound.path, Sound::class.java)
     }

@@ -19,6 +19,13 @@ interface AssetProvider {
     fun resourceIcon(id: String): TextureRegion
     fun uiIcon(id: String): TextureRegion
     fun uiFrames(id: String): Array<out TextureRegion>
+
+    fun uiAnimation(
+    id: String,
+    duration: Float,
+    mode: Animation.PlayMode = Animation.PlayMode.LOOP,
+): Animation<TextureRegion>
+
     fun sound(sound: SfxId): Sound
     val uiFont: BitmapFont
 

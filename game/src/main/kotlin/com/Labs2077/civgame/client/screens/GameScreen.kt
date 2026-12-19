@@ -334,14 +334,11 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
     }
 
     private fun initializeEndTurnAnimation() {
-        val frames = game.assets.uiFrames("endturn")
-
-        endTurnAnimation = Animation(
-            1f / frames.size,
-            frames
+        endTurnAnimation = game.assets.uiAnimation(
+            id = "endturn",
+            duration = 1f,
+            mode = Animation.PlayMode.NORMAL
         )
-
-        endTurnAnimation.playMode = Animation.PlayMode.NORMAL
     }
 
     /** Aktualizuje elementy HUD po zmianie stanu gry. */
