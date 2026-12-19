@@ -4,8 +4,8 @@ import com.labs2077.civilization.core.models.Hexagon
 import com.labs2077.civilization.core.models.HexagonGrid
 import com.labs2077.civilization.core.models.MutableHexagonGrid
 import com.labs2077.civilization.core.models.emptyHexagonGrid
+import com.labs2077.civilization.core.projection.WorldLayer
 import com.labs2077.civilization.core.projection.projection.ProjectedWorldTile
-import com.labs2077.civilization.core.projection.projection.WorldProjection
 import com.labs2077.civilization.core.projection.views.WorldTileView
 import com.labs2077.civilization.core.projection.views.toExploredView
 
@@ -20,7 +20,7 @@ class ExploredWorldLayer(initial: HexagonGrid<WorldTileView.Explored?>) :
     override var view: HexagonGrid<WorldTileView.Explored?> = _view.toHexagonGrid()
         private set
 
-    override fun update(projection: WorldProjection, visibility: Set<Hexagon>) {
+    override fun update(projection: HexagonGrid<ProjectedWorldTile>, visibility: Set<Hexagon>) {
         // TODO: Można drastycznie ograniczyć ilość przeliczanych kafelków,
         //       obliczając różnicę w stosunku do poprzedniego obszaru widoczności.
         for (position in visibility) {
