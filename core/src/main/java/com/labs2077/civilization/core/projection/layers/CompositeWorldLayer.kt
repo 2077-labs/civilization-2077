@@ -1,7 +1,7 @@
 package com.labs2077.civilization.core.projection.layers
 
-import com.labs2077.civilization.core.models.Hexagon
 import com.labs2077.civilization.core.models.HexagonGrid
+import com.labs2077.civilization.core.projection.Vision
 import com.labs2077.civilization.core.projection.WorldLayer
 import com.labs2077.civilization.core.projection.projection.WorldTileProjection
 import com.labs2077.civilization.core.projection.views.WorldTileView
@@ -23,9 +23,9 @@ class CompositeWorldLayer(
     override var view: HexagonGrid<out WorldTileView?> = layers.flattened()
         private set
 
-    override fun update(projection: HexagonGrid<WorldTileProjection>, visibility: Set<Hexagon>) {
+    override fun update(projection: HexagonGrid<WorldTileProjection>, vision: Vision.Delta) {
         layers.forEach {
-            it.update(projection, visibility)
+            it.update(projection, vision)
         }
         view = layers.flattened()
     }
