@@ -23,6 +23,16 @@ open class HexagonGrid<Cell>(val width: Int, val height: Int, tiles: List<Cell>)
     }
 
     /**
+     * Pobiera wartość komórki na podstawie jej indeksu.
+     */
+    operator fun get(at: Int): Cell {
+        if (at !in tiles.indices) {
+            throw IndexOutOfBoundsException("Indeks $at znajduje się poza obszarem mapy.")
+        }
+        return tiles[at]
+    }
+
+    /**
      * Sprawdza, czy mapa zawiera komórkę na wskazanych współrzędnych.
      */
     operator fun contains(coordinate: Hexagon): Boolean = when {
