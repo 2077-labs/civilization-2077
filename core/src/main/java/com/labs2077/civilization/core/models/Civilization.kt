@@ -136,4 +136,17 @@ class Civilization(
             UnitConsumedEvent(unit.id, unit.position)
         )
     }
+
+    fun getVisibleArea(): Set<Hexagon> {
+        val visibility = mutableSetOf<Hexagon>()
+
+        for (city in cities) {
+            visibility += city.visibleArea
+        }
+        for (unit in units) {
+            visibility += unit.visibleArea
+        }
+
+        return visibility
+    }
 }
