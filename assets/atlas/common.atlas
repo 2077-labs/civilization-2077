@@ -6,1393 +6,1135 @@ filter: Nearest, Nearest
 repeat: none
 deco_crystal_cluster
   rotate: false
-  xy: 383, 1
+  xy: 265, 1
   size: 32, 40
   orig: 32, 40
   offset: 0, 0
   index: 1
 deco_crystal_cluster
   rotate: false
-  xy: 417, 1
+  xy: 299, 1
   size: 32, 40
   orig: 32, 40
   offset: 0, 0
   index: 2
 deco_crystal_cluster
   rotate: false
-  xy: 2003, 2007
+  xy: 333, 1
   size: 32, 40
   orig: 32, 40
   offset: 0, 0
   index: 3
 deco_crystal_peak
   rotate: false
-  xy: 1937, 1951
+  xy: 1, 11
   size: 64, 96
   orig: 64, 96
   offset: 0, 0
   index: 1
 deco_crystal_peak
   rotate: false
-  xy: 521, 145
+  xy: 1941, 1951
   size: 64, 96
   orig: 64, 96
   offset: 0, 0
   index: 2
 deco_crystal_shard
   rotate: false
-  xy: 1, 1
+  xy: 1071, 729
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 1
 deco_crystal_shard
   rotate: false
-  xy: 27, 1
+  xy: 1847, 1679
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 2
 deco_crystal_shard
   rotate: false
-  xy: 53, 1
+  xy: 489, 127
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 3
 deco_crystal_spire
   rotate: false
-  xy: 1873, 1403
+  xy: 1683, 1595
   size: 48, 64
   orig: 48, 64
   offset: 0, 0
   index: 1
 deco_crystal_spire
   rotate: false
-  xy: 1807, 1141
+  xy: 1877, 1789
   size: 48, 64
   orig: 48, 64
   offset: 0, 0
   index: 2
 deco_crystal_spire
   rotate: false
-  xy: 1937, 1623
+  xy: 519, 237
   size: 48, 64
   orig: 48, 64
   offset: 0, 0
   index: 3
 deco_desert_bones
   rotate: false
-  xy: 79, 1
+  xy: 1199, 901
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 1
 deco_desert_bones
   rotate: false
-  xy: 105, 1
+  xy: 879, 515
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 2
 deco_desert_cactus
   rotate: false
-  xy: 1807, 785
+  xy: 367, 1
   size: 32, 40
   orig: 32, 40
   offset: 0, 0
   index: 1
 deco_desert_cactus
   rotate: false
-  xy: 1085, 201
+  xy: 777, 499
   size: 32, 40
   orig: 32, 40
   offset: 0, 0
   index: 2
 deco_desert_debris
   rotate: false
-  xy: 433, 51
+  xy: 2007, 2007
   size: 32, 40
   orig: 32, 40
   offset: 0, 0
   index: 1
 deco_desert_debris
   rotate: false
-  xy: 2003, 1965
+  xy: 1359, 1275
   size: 32, 40
   orig: 32, 40
   offset: 0, 0
   index: 2
 deco_desert_debris
   rotate: false
-  xy: 1807, 743
+  xy: 1553, 1469
   size: 32, 40
   orig: 32, 40
   offset: 0, 0
   index: 3
 deco_desert_pole
   rotate: false
-  xy: 133, 27
+  xy: 713, 431
   size: 48, 64
   orig: 48, 64
   offset: 0, 0
   index: 1
 deco_desert_pole
   rotate: false
-  xy: 785, 177
+  xy: 907, 625
   size: 48, 64
   orig: 48, 64
   offset: 0, 0
   index: 2
 deco_desert_rock
   rotate: false
-  xy: 131, 1
+  xy: 1461, 1291
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 1
 deco_desert_rock
   rotate: false
-  xy: 157, 1
+  xy: 1655, 1485
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 2
 deco_desert_rock
   rotate: false
-  xy: 183, 1
+  xy: 1071, 703
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 3
 deco_rad_barrel
   rotate: false
-  xy: 1119, 201
+  xy: 1165, 885
   size: 32, 40
   orig: 32, 40
   offset: 0, 0
   index: 1
 deco_rad_barrel
   rotate: false
-  xy: 467, 51
+  xy: 1151, 843
   size: 32, 40
   orig: 32, 40
   offset: 0, 0
   index: 2
 deco_rad_barrel
   rotate: false
-  xy: 2003, 1923
+  xy: 633, 305
   size: 32, 40
   orig: 32, 40
   offset: 0, 0
   index: 3
 deco_rad_crack
   rotate: false
-  xy: 209, 1
+  xy: 1847, 1653
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 1
 deco_rad_crack
   rotate: false
-  xy: 235, 1
+  xy: 489, 101
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 2
 deco_rad_crack
   rotate: false
-  xy: 261, 1
+  xy: 2009, 1863
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 3
 deco_rad_crystal
   rotate: false
-  xy: 1873, 1337
+  xy: 1101, 819
   size: 48, 64
   orig: 48, 64
   offset: 0, 0
   index: 1
 deco_rad_crystal
   rotate: false
-  xy: 1807, 1075
+  xy: 1231, 1057
   size: 48, 64
   orig: 48, 64
   offset: 0, 0
   index: 2
 deco_rad_sign
   rotate: false
-  xy: 1937, 1557
+  xy: 331, 43
   size: 48, 64
   orig: 48, 64
   offset: 0, 0
   index: 1
 deco_rad_sign
   rotate: false
-  xy: 183, 27
+  xy: 1683, 1529
   size: 48, 64
   orig: 48, 64
   offset: 0, 0
   index: 2
 deco_ruins_rubble
   rotate: false
-  xy: 287, 1
+  xy: 1097, 727
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 1
 deco_ruins_rubble
   rotate: false
-  xy: 313, 1
+  xy: 1123, 727
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 2
 deco_ruins_rubble
   rotate: false
-  xy: 339, 1
+  xy: 1683, 1503
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 3
 deco_ruins_sign
   rotate: false
-  xy: 835, 177
+  xy: 1877, 1723
   size: 48, 64
   orig: 48, 64
   offset: 0, 0
   index: 1
 deco_ruins_sign
   rotate: false
-  xy: 1873, 1271
+  xy: 519, 171
   size: 48, 64
   orig: 48, 64
   offset: 0, 0
   index: 2
 deco_ruins_tower
   rotate: false
-  xy: 1807, 1371
+  xy: 1165, 1025
   size: 64, 96
   orig: 64, 96
   offset: 0, 0
   index: 1
 deco_ruins_tower
   rotate: false
-  xy: 1937, 1853
+  xy: 67, 11
   size: 64, 96
   orig: 64, 96
   offset: 0, 0
   index: 2
 deco_ruins_wall
   rotate: false
-  xy: 1807, 701
+  xy: 811, 499
   size: 32, 40
   orig: 32, 40
   offset: 0, 0
   index: 1
 deco_ruins_wall
   rotate: false
-  xy: 1153, 201
+  xy: 2007, 1965
   size: 32, 40
   orig: 32, 40
   offset: 0, 0
   index: 2
 deco_ruins_wall
   rotate: false
-  xy: 2003, 1881
+  xy: 1393, 1275
   size: 32, 40
   orig: 32, 40
   offset: 0, 0
   index: 3
 deco_scrap_barrel
   rotate: false
-  xy: 1807, 659
+  xy: 1587, 1469
   size: 32, 40
   orig: 32, 40
   offset: 0, 0
   index: 1
 deco_scrap_barrel
   rotate: false
-  xy: 1187, 201
+  xy: 1151, 801
   size: 32, 40
   orig: 32, 40
   offset: 0, 0
   index: 2
 deco_scrap_barrel
   rotate: false
-  xy: 2003, 1839
+  xy: 667, 305
   size: 32, 40
   orig: 32, 40
   offset: 0, 0
   index: 3
 deco_scrap_car
   rotate: false
-  xy: 1807, 1009
+  xy: 713, 365
   size: 48, 64
   orig: 48, 64
   offset: 0, 0
   index: 1
 deco_scrap_car
   rotate: false
-  xy: 1937, 1491
+  xy: 907, 559
   size: 48, 64
   orig: 48, 64
   offset: 0, 0
   index: 2
 deco_scrap_car
   rotate: false
-  xy: 233, 27
+  xy: 1231, 991
   size: 48, 64
   orig: 48, 64
   offset: 0, 0
   index: 3
 deco_scrap_heap
   rotate: false
-  xy: 587, 145
+  xy: 1165, 927
   size: 64, 96
   orig: 64, 96
   offset: 0, 0
   index: 1
 deco_scrap_heap
   rotate: false
-  xy: 1807, 1273
+  xy: 133, 11
   size: 64, 96
   orig: 64, 96
   offset: 0, 0
   index: 2
 deco_scrap_heap
   rotate: false
-  xy: 1937, 1755
+  xy: 199, 11
   size: 64, 96
   orig: 64, 96
   offset: 0, 0
   index: 3
 deco_scrap_plates
   rotate: false
-  xy: 653, 151
+  xy: 1709, 1503
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 1
 deco_scrap_plates
   rotate: false
-  xy: 621, 119
+  xy: 1877, 1697
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 2
 deco_scrap_plates
   rotate: false
-  xy: 1807, 413
+  xy: 1903, 1697
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 3
 deco_swamp_mushroom
   rotate: false
-  xy: 885, 177
+  xy: 971, 689
   size: 48, 64
   orig: 48, 64
   offset: 0, 0
   index: 1
 deco_swamp_mushroom
   rotate: false
-  xy: 1807, 943
+  xy: 1021, 689
   size: 48, 64
   orig: 48, 64
   offset: 0, 0
   index: 2
 deco_swamp_pipe
   rotate: false
-  xy: 1807, 617
+  xy: 845, 499
   size: 32, 40
   orig: 32, 40
   offset: 0, 0
   index: 1
 deco_swamp_pipe
   rotate: false
-  xy: 1807, 617
+  xy: 845, 499
   size: 32, 40
   orig: 32, 40
   offset: 0, 0
   index: 3
 deco_swamp_pipe
   rotate: false
-  xy: 1221, 201
+  xy: 2007, 1923
   size: 32, 40
   orig: 32, 40
   offset: 0, 0
   index: 2
 deco_swamp_sludge
   rotate: false
-  xy: 1425, 217
+  xy: 1873, 1671
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 1
 deco_swamp_sludge
   rotate: false
-  xy: 679, 151
+  xy: 1899, 1671
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 2
 deco_swamp_sludge
   rotate: false
-  xy: 1807, 387
+  xy: 519, 145
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 3
 deco_swamp_tree
   rotate: false
-  xy: 283, 27
+  xy: 1101, 753
   size: 48, 64
   orig: 48, 64
   offset: 0, 0
   index: 1
 deco_swamp_tree
   rotate: false
-  xy: 935, 177
+  xy: 1231, 925
   size: 48, 64
   orig: 48, 64
   offset: 0, 0
   index: 2
 deco_swamp_tree
   rotate: false
-  xy: 1807, 877
+  xy: 957, 623
   size: 48, 64
   orig: 48, 64
   offset: 0, 0
   index: 3
 deco_water_buoy
   rotate: false
-  xy: 2003, 1797
+  xy: 1427, 1275
   size: 32, 40
   orig: 32, 40
   offset: 0, 0
   index: 1
 deco_water_buoy
   rotate: false
-  xy: 1807, 575
+  xy: 1621, 1469
   size: 32, 40
   orig: 32, 40
   offset: 0, 0
   index: 2
 deco_water_wreck
   rotate: false
-  xy: 333, 27
+  xy: 1007, 623
   size: 48, 64
   orig: 48, 64
   offset: 0, 0
   index: 1
 deco_water_wreck
   rotate: false
-  xy: 985, 177
+  xy: 957, 557
   size: 48, 64
   orig: 48, 64
   offset: 0, 0
   index: 2
 fx_explosion
   rotate: false
-  xy: 1, 27
+  xy: 1941, 1885
   size: 64, 64
   orig: 64, 64
   offset: 0, 0
   index: 0
 fx_explosion
   rotate: false
-  xy: 653, 177
+  xy: 265, 43
   size: 64, 64
   orig: 64, 64
   offset: 0, 0
   index: 1
 fx_explosion
   rotate: false
-  xy: 1807, 1207
+  xy: 1295, 1207
   size: 64, 64
   orig: 64, 64
   offset: 0, 0
   index: 2
 fx_explosion
   rotate: false
-  xy: 1937, 1689
+  xy: 1295, 1141
   size: 64, 64
   orig: 64, 64
   offset: 0, 0
   index: 3
 fx_explosion
   rotate: false
-  xy: 67, 27
+  xy: 1489, 1401
   size: 64, 64
   orig: 64, 64
   offset: 0, 0
   index: 4
 fx_explosion
   rotate: false
-  xy: 719, 177
+  xy: 1489, 1335
   size: 64, 64
   orig: 64, 64
   offset: 0, 0
   index: 5
 fx_impact_flash
   rotate: false
-  xy: 1255, 209
+  xy: 1151, 767
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
   index: 0
 fx_impact_flash
   rotate: false
-  xy: 2003, 1763
+  xy: 2007, 1889
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
   index: 1
 fx_impact_flash
   rotate: false
-  xy: 1807, 541
+  xy: 1361, 1241
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
   index: 2
 fx_rocket
   rotate: false
-  xy: 1289, 209
+  xy: 1361, 1207
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
   index: -1
 icon_building_barracks
   rotate: false
-  xy: 521, 95
+  xy: 1007, 573
   size: 48, 48
   orig: 48, 48
   offset: 0, 0
   index: -1
 icon_building_deep_vault
   rotate: false
-  xy: 1873, 1221
+  xy: 1747, 1655
   size: 48, 48
   orig: 48, 48
   offset: 0, 0
   index: -1
 icon_building_fabricator
   rotate: false
-  xy: 1807, 827
+  xy: 1797, 1655
   size: 48, 48
   orig: 48, 48
   offset: 0, 0
   index: -1
 icon_building_fusion_generator
   rotate: false
-  xy: 383, 43
+  xy: 389, 103
   size: 48, 48
   orig: 48, 48
   offset: 0, 0
   index: -1
 icon_building_laboratory
   rotate: false
-  xy: 1035, 193
+  xy: 439, 103
   size: 48, 48
   orig: 48, 48
   offset: 0, 0
   index: -1
 icon_building_radar
   rotate: false
-  xy: 571, 95
+  xy: 583, 297
   size: 48, 48
   orig: 48, 48
   offset: 0, 0
   index: -1
 icon_resource_energy_crystals
   rotate: false
-  xy: 2003, 1729
+  xy: 1361, 1173
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
   index: -1
 icon_resource_hydroponic_food
   rotate: false
-  xy: 1807, 507
+  xy: 1555, 1435
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
   index: -1
 icon_resource_rare_metal
   rotate: false
-  xy: 1323, 209
+  xy: 1555, 1401
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
   index: -1
 icon_ui_attack
   rotate: false
-  xy: 2003, 1695
+  xy: 1555, 1367
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
   index: -1
 icon_ui_cursor
   rotate: false
-  xy: 1807, 473
+  xy: 1361, 1139
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
   index: -1
 icon_ui_defense
   rotate: false
-  xy: 1357, 209
+  xy: 1555, 1333
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
   index: -1
 icon_ui_endturn
   rotate: false
-  xy: 1, 1791
-  size: 256, 256
-  orig: 256, 256
+  xy: 1, 1855
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 0
 icon_ui_endturn
   rotate: false
-  xy: 1, 1533
-  size: 256, 256
-  orig: 256, 256
+  xy: 1, 1661
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 1
 icon_ui_endturn
   rotate: false
-  xy: 259, 1791
-  size: 256, 256
-  orig: 256, 256
+  xy: 195, 1855
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 2
 icon_ui_endturn
   rotate: false
-  xy: 1, 1275
-  size: 256, 256
-  orig: 256, 256
+  xy: 1, 1467
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 3
 icon_ui_endturn
   rotate: false
-  xy: 259, 1533
-  size: 256, 256
-  orig: 256, 256
+  xy: 195, 1661
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 4
 icon_ui_endturn
   rotate: false
-  xy: 517, 1791
-  size: 256, 256
-  orig: 256, 256
+  xy: 389, 1855
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 5
 icon_ui_endturn
   rotate: false
-  xy: 1, 1017
-  size: 256, 256
-  orig: 256, 256
+  xy: 1, 1273
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 6
 icon_ui_endturn
   rotate: false
-  xy: 259, 1275
-  size: 256, 256
-  orig: 256, 256
+  xy: 195, 1467
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 7
 icon_ui_endturn
   rotate: false
-  xy: 517, 1533
-  size: 256, 256
-  orig: 256, 256
+  xy: 389, 1661
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 8
 icon_ui_endturn
   rotate: false
-  xy: 775, 1791
-  size: 256, 256
-  orig: 256, 256
+  xy: 583, 1855
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 9
 icon_ui_endturn
   rotate: false
-  xy: 1, 759
-  size: 256, 256
-  orig: 256, 256
+  xy: 1, 1079
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 10
 icon_ui_endturn
   rotate: false
-  xy: 259, 1017
-  size: 256, 256
-  orig: 256, 256
+  xy: 195, 1273
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 11
 icon_ui_endturn
   rotate: false
-  xy: 517, 1275
-  size: 256, 256
-  orig: 256, 256
+  xy: 389, 1467
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 12
 icon_ui_endturn
   rotate: false
-  xy: 775, 1533
-  size: 256, 256
-  orig: 256, 256
+  xy: 583, 1661
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 13
 icon_ui_endturn
   rotate: false
-  xy: 1033, 1791
-  size: 256, 256
-  orig: 256, 256
+  xy: 777, 1855
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 14
 icon_ui_endturn
   rotate: false
-  xy: 1, 501
-  size: 256, 256
-  orig: 256, 256
+  xy: 1, 885
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 15
 icon_ui_endturn
   rotate: false
-  xy: 259, 759
-  size: 256, 256
-  orig: 256, 256
+  xy: 195, 1079
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 16
 icon_ui_endturn
   rotate: false
-  xy: 517, 1017
-  size: 256, 256
-  orig: 256, 256
+  xy: 389, 1273
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 17
 icon_ui_endturn
   rotate: false
-  xy: 775, 1275
-  size: 256, 256
-  orig: 256, 256
+  xy: 583, 1467
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 18
 icon_ui_endturn
   rotate: false
-  xy: 1033, 1533
-  size: 256, 256
-  orig: 256, 256
+  xy: 777, 1661
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 19
 icon_ui_endturn
   rotate: false
-  xy: 1291, 1791
-  size: 256, 256
-  orig: 256, 256
+  xy: 971, 1855
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 20
 icon_ui_endturn
   rotate: false
-  xy: 1, 243
-  size: 256, 256
-  orig: 256, 256
+  xy: 1, 691
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 21
 icon_ui_endturn
   rotate: false
-  xy: 259, 501
-  size: 256, 256
-  orig: 256, 256
+  xy: 195, 885
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 22
 icon_ui_endturn
   rotate: false
-  xy: 517, 759
-  size: 256, 256
-  orig: 256, 256
+  xy: 389, 1079
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 23
 icon_ui_endturn
   rotate: false
-  xy: 775, 1017
-  size: 256, 256
-  orig: 256, 256
+  xy: 583, 1273
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 24
 icon_ui_endturn
   rotate: false
-  xy: 1033, 1275
-  size: 256, 256
-  orig: 256, 256
+  xy: 777, 1467
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 25
 icon_ui_endturn
   rotate: false
-  xy: 1291, 1533
-  size: 256, 256
-  orig: 256, 256
+  xy: 971, 1661
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 26
 icon_ui_endturn
   rotate: false
-  xy: 1549, 1791
-  size: 256, 256
-  orig: 256, 256
+  xy: 1165, 1855
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 27
 icon_ui_endturn
   rotate: false
-  xy: 259, 243
-  size: 256, 256
-  orig: 256, 256
+  xy: 1, 497
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 28
 icon_ui_endturn
   rotate: false
-  xy: 517, 501
-  size: 256, 256
-  orig: 256, 256
+  xy: 195, 691
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 29
 icon_ui_endturn
   rotate: false
-  xy: 775, 759
-  size: 256, 256
-  orig: 256, 256
+  xy: 389, 885
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 30
 icon_ui_endturn
   rotate: false
-  xy: 1033, 1017
-  size: 256, 256
-  orig: 256, 256
+  xy: 583, 1079
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 31
 icon_ui_endturn
   rotate: false
-  xy: 1291, 1275
-  size: 256, 256
-  orig: 256, 256
+  xy: 777, 1273
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 32
 icon_ui_endturn
   rotate: false
-  xy: 1549, 1533
-  size: 256, 256
-  orig: 256, 256
+  xy: 971, 1467
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 33
 icon_ui_endturn
   rotate: false
-  xy: 517, 243
-  size: 256, 256
-  orig: 256, 256
+  xy: 1165, 1661
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 34
 icon_ui_endturn
   rotate: false
-  xy: 775, 501
-  size: 256, 256
-  orig: 256, 256
+  xy: 1359, 1855
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 35
 icon_ui_endturn
   rotate: false
-  xy: 1033, 759
-  size: 256, 256
-  orig: 256, 256
+  xy: 1, 303
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 36
 icon_ui_endturn
   rotate: false
-  xy: 1291, 1017
-  size: 256, 256
-  orig: 256, 256
+  xy: 195, 497
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 37
 icon_ui_endturn
   rotate: false
-  xy: 1549, 1275
-  size: 256, 256
-  orig: 256, 256
+  xy: 389, 691
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 38
 icon_ui_endturn
   rotate: false
-  xy: 775, 243
-  size: 256, 256
-  orig: 256, 256
+  xy: 583, 885
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 39
 icon_ui_endturn
   rotate: false
-  xy: 1033, 501
-  size: 256, 256
-  orig: 256, 256
+  xy: 777, 1079
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 40
 icon_ui_endturn
   rotate: false
-  xy: 1291, 759
-  size: 256, 256
-  orig: 256, 256
+  xy: 971, 1273
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 41
 icon_ui_endturn
   rotate: false
-  xy: 1549, 1017
-  size: 256, 256
-  orig: 256, 256
+  xy: 1165, 1467
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 42
 icon_ui_endturn
   rotate: false
-  xy: 1033, 243
-  size: 256, 256
-  orig: 256, 256
+  xy: 1359, 1661
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 43
 icon_ui_endturn
   rotate: false
-  xy: 1291, 501
-  size: 256, 256
-  orig: 256, 256
+  xy: 1553, 1855
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 44
 icon_ui_endturn
   rotate: false
-  xy: 1549, 759
-  size: 256, 256
-  orig: 256, 256
+  xy: 1, 109
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 45
 icon_ui_endturn
   rotate: false
-  xy: 1291, 243
-  size: 256, 256
-  orig: 256, 256
+  xy: 195, 303
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 46
 icon_ui_endturn
   rotate: false
-  xy: 1549, 501
-  size: 256, 256
-  orig: 256, 256
+  xy: 389, 497
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 47
 icon_ui_endturn
   rotate: false
-  xy: 1549, 243
-  size: 256, 256
-  orig: 256, 256
+  xy: 583, 691
+  size: 192, 192
+  orig: 192, 192
   offset: 0, 0
   index: 48
+icon_ui_endturn
+  rotate: false
+  xy: 777, 885
+  size: 192, 192
+  orig: 192, 192
+  offset: 0, 0
+  index: 49
+icon_ui_endturn
+  rotate: false
+  xy: 971, 1079
+  size: 192, 192
+  orig: 192, 192
+  offset: 0, 0
+  index: 50
+icon_ui_endturn
+  rotate: false
+  xy: 1165, 1273
+  size: 192, 192
+  orig: 192, 192
+  offset: 0, 0
+  index: 51
+icon_ui_endturn
+  rotate: false
+  xy: 1359, 1467
+  size: 192, 192
+  orig: 192, 192
+  offset: 0, 0
+  index: 52
+icon_ui_endturn
+  rotate: false
+  xy: 1553, 1661
+  size: 192, 192
+  orig: 192, 192
+  offset: 0, 0
+  index: 53
+icon_ui_endturn
+  rotate: false
+  xy: 1747, 1855
+  size: 192, 192
+  orig: 192, 192
+  offset: 0, 0
+  index: 54
+icon_ui_endturn
+  rotate: false
+  xy: 195, 109
+  size: 192, 192
+  orig: 192, 192
+  offset: 0, 0
+  index: 55
+icon_ui_endturn
+  rotate: false
+  xy: 389, 303
+  size: 192, 192
+  orig: 192, 192
+  offset: 0, 0
+  index: 56
+icon_ui_endturn
+  rotate: false
+  xy: 583, 497
+  size: 192, 192
+  orig: 192, 192
+  offset: 0, 0
+  index: 57
+icon_ui_endturn
+  rotate: false
+  xy: 777, 691
+  size: 192, 192
+  orig: 192, 192
+  offset: 0, 0
+  index: 58
+icon_ui_endturn
+  rotate: false
+  xy: 971, 885
+  size: 192, 192
+  orig: 192, 192
+  offset: 0, 0
+  index: 59
 icon_ui_move
   rotate: false
-  xy: 1807, 439
+  xy: 1941, 1851
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
   index: -1
 icon_ui_selection
   rotate: false
-  xy: 1391, 209
+  xy: 1975, 1851
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
   index: -1
 missing
   rotate: false
-  xy: 1807, 1469
+  xy: 971, 755
   size: 128, 128
   orig: 128, 128
   offset: 0, 0
   index: -1
 terrain_crystal_mountains
   rotate: false
-  xy: 1, 93
+  xy: 1165, 1123
   size: 128, 148
   orig: 128, 148
   offset: 0, 0
   index: -1
 terrain_desert
   rotate: false
-  xy: 1807, 1899
+  xy: 1359, 1317
   size: 128, 148
   orig: 128, 148
   offset: 0, 0
   index: -1
 terrain_old_city_ruins
   rotate: false
-  xy: 131, 93
+  xy: 1553, 1511
   size: 128, 148
   orig: 128, 148
   offset: 0, 0
   index: -1
 terrain_radiation_zone
   rotate: false
-  xy: 1807, 1749
+  xy: 1747, 1705
   size: 128, 148
   orig: 128, 148
   offset: 0, 0
   index: -1
 terrain_scrapyard
   rotate: false
-  xy: 261, 93
+  xy: 389, 153
   size: 128, 148
   orig: 128, 148
   offset: 0, 0
   index: -1
 terrain_toxic_swamp
   rotate: false
-  xy: 1807, 1599
+  xy: 583, 347
   size: 128, 148
   orig: 128, 148
   offset: 0, 0
   index: -1
 terrain_water
   rotate: false
-  xy: 391, 93
+  xy: 777, 541
   size: 128, 148
   orig: 128, 148
   offset: 0, 0
   index: -1
-
-common2.png
-size: 2048, 2048
-format: RGBA8888
-filter: Nearest, Nearest
-repeat: none
-icon_ui_endturn
-  rotate: false
-  xy: 1, 1549
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 49
-icon_ui_endturn
-  rotate: false
-  xy: 1, 1291
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 50
-icon_ui_endturn
-  rotate: false
-  xy: 259, 1549
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 51
-icon_ui_endturn
-  rotate: false
-  xy: 1, 1033
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 52
-icon_ui_endturn
-  rotate: false
-  xy: 259, 1291
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 53
-icon_ui_endturn
-  rotate: false
-  xy: 517, 1549
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 54
-icon_ui_endturn
-  rotate: false
-  xy: 1, 775
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 55
-icon_ui_endturn
-  rotate: false
-  xy: 259, 1033
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 56
-icon_ui_endturn
-  rotate: false
-  xy: 517, 1291
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 57
-icon_ui_endturn
-  rotate: false
-  xy: 775, 1549
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 58
-icon_ui_endturn
-  rotate: false
-  xy: 1, 517
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 59
-icon_ui_endturn
-  rotate: false
-  xy: 259, 775
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 60
-icon_ui_endturn
-  rotate: false
-  xy: 517, 1033
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 61
-icon_ui_endturn
-  rotate: false
-  xy: 775, 1291
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 62
-icon_ui_endturn
-  rotate: false
-  xy: 1033, 1549
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 63
-icon_ui_endturn
-  rotate: false
-  xy: 1, 259
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 64
-icon_ui_endturn
-  rotate: false
-  xy: 259, 517
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 65
-icon_ui_endturn
-  rotate: false
-  xy: 517, 775
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 66
-icon_ui_endturn
-  rotate: false
-  xy: 775, 1033
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 67
-icon_ui_endturn
-  rotate: false
-  xy: 1033, 1291
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 68
-icon_ui_endturn
-  rotate: false
-  xy: 1291, 1549
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 69
-icon_ui_endturn
-  rotate: false
-  xy: 1, 1
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 70
-icon_ui_endturn
-  rotate: false
-  xy: 259, 259
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 71
-icon_ui_endturn
-  rotate: false
-  xy: 517, 517
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 72
-icon_ui_endturn
-  rotate: false
-  xy: 775, 775
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 73
-icon_ui_endturn
-  rotate: false
-  xy: 1033, 1033
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 74
-icon_ui_endturn
-  rotate: false
-  xy: 1291, 1291
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 75
-icon_ui_endturn
-  rotate: false
-  xy: 1549, 1549
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 76
-icon_ui_endturn
-  rotate: false
-  xy: 259, 1
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 77
-icon_ui_endturn
-  rotate: false
-  xy: 517, 259
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 78
-icon_ui_endturn
-  rotate: false
-  xy: 775, 517
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 79
-icon_ui_endturn
-  rotate: false
-  xy: 1033, 775
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 80
-icon_ui_endturn
-  rotate: false
-  xy: 1291, 1033
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 81
-icon_ui_endturn
-  rotate: false
-  xy: 1549, 1291
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 82
-icon_ui_endturn
-  rotate: false
-  xy: 517, 1
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 83
-icon_ui_endturn
-  rotate: false
-  xy: 775, 259
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 84
-icon_ui_endturn
-  rotate: false
-  xy: 1033, 517
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 85
-icon_ui_endturn
-  rotate: false
-  xy: 1291, 775
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 86
-icon_ui_endturn
-  rotate: false
-  xy: 1549, 1033
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 87
-icon_ui_endturn
-  rotate: false
-  xy: 775, 1
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 88
-icon_ui_endturn
-  rotate: false
-  xy: 1033, 259
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 89
-icon_ui_endturn
-  rotate: false
-  xy: 1291, 517
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 90
-icon_ui_endturn
-  rotate: false
-  xy: 1549, 775
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 91
-icon_ui_endturn
-  rotate: false
-  xy: 1033, 1
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 92
-icon_ui_endturn
-  rotate: false
-  xy: 1291, 259
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 93
-icon_ui_endturn
-  rotate: false
-  xy: 1549, 517
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 94
-icon_ui_endturn
-  rotate: false
-  xy: 1291, 1
-  size: 256, 256
-  orig: 256, 256
-  offset: 0, 0
-  index: 95
