@@ -12,6 +12,14 @@ interface CivilizationView {
     val color: Color
 }
 
+fun Civilization.toView(viewer: CivilizationId): CivilizationView {
+    return if (id == viewer) {
+        toDetailedView()
+    } else {
+        toSimpleView()
+    }
+}
+
 data class SimpleCivilizationView(
     override val id: CivilizationId,
     override val playerId: PlayerId,
