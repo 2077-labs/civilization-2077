@@ -1,5 +1,7 @@
 package com.labs2077.civilization.core.models
 
+import com.labs2077.civilization.core.models.HexagonGrid.Companion.coordinate
+
 /**
  * Reprezentuje jednolitą mapę heksagonów na planie prostokąta o zadanym rozmiarze.
  */
@@ -84,7 +86,7 @@ open class HexagonGrid<Cell>(val width: Int, val height: Int, tiles: List<Cell>)
     }
 
     /**
-     * Zwraca współrzędne heksagonu dla podanej kolumny i wiersza w obrębie tej siatki.
+     * Zwraca współrzędne heksagonu dla podanej kolumny i wiersza w obrębie siatki.
      */
     fun coordinateAt(column: Int, row: Int): Hexagon {
         require(column in 0..<width && row in 0..<height) {
@@ -100,16 +102,6 @@ open class HexagonGrid<Cell>(val width: Int, val height: Int, tiles: List<Cell>)
         fun coordinate(column: Int, row: Int): Hexagon {
             val q = column - row / 2
             return Hexagon(q, row)
-        }
-
-        /**
-         * Konwertuje indeks w tablicy jednowymiarowej na współrzędne komórki.
-         */
-        private fun Int.toHexagon(width: Int, height: Int): Hexagon {
-            if (this !in 0 until width * height) {
-                throw IndexOutOfBoundsException("Indeks $this znajduje się poza obszarem mapy.")
-            }
-            return coordinate(this % width, this / width)
         }
 
         fun <Cell> create(width: Int, height: Int, init: (Hexagon) -> Cell): HexagonGrid<Cell> {
@@ -129,6 +121,10 @@ open class HexagonGrid<Cell>(val width: Int, val height: Int, tiles: List<Cell>)
     }
 }
 
+fun <Cell> emptyHexagonGrid(width: Int, height: Int): HexagonGrid<Cell?> {
+    return HexagonGrid.create(width, height) { null }
+}
+
 class MutableHexagonGrid<Cell>(width: Int, height: Int, tiles: List<Cell>) :
     HexagonGrid<Cell>(width, height, tiles) {
 
@@ -138,4 +134,29 @@ class MutableHexagonGrid<Cell>(width: Int, height: Int, tiles: List<Cell>) :
     operator fun set(at: Hexagon, value: Cell) {
         tiles[at.toIndex()] = value
     }
+
+    companion object {
+        fun <Cell> create(
+            width: Int, height: Int, init: (Hexagon) -> Cell,
+        ): MutableHexagonGrid<Cell> {
+            val tiles = List(width * height) {
+                init(it.toHexagon(width, height))
+            }
+            return MutableHexagonGrid(width, height, tiles)
+        }
+    }
+}
+
+fun <Cell> emptyMutableHexagonGrid(width: Int, height: Int): MutableHexagonGrid<Cell?> {
+    return MutableHexagonGrid.create(width, height) { null }
+}
+
+/**
+ * Konwertuje indeks w tablicy jednowymiarowej na współrzędne komórki.
+ */
+private fun Int.toHexagon(width: Int, height: Int): Hexagon {
+    if (this !in 0 until width * height) {
+        throw IndexOutOfBoundsException("Indeks $this znajduje się poza obszarem mapy.")
+    }
+    return coordinate(this % width, this / width)
 }
