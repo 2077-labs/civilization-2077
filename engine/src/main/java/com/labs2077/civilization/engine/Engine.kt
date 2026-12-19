@@ -4,6 +4,7 @@ import com.labs2077.civilization.core.api.Command
 import com.labs2077.civilization.core.api.Event
 import com.labs2077.civilization.core.api.commands.AttackUnitCommand
 import com.labs2077.civilization.core.api.commands.ConstructBuildingCommand
+import com.labs2077.civilization.core.api.commands.FoundCityCommand
 import com.labs2077.civilization.core.api.commands.GreetingCommand
 import com.labs2077.civilization.core.api.commands.MoveUnitCommand
 import com.labs2077.civilization.core.api.commands.RecruitUnitCommand
@@ -14,6 +15,7 @@ import com.labs2077.civilization.core.models.PlayerId
 import com.labs2077.civilization.engine.dispatch.CommandHandlerFactoryRegistry
 import com.labs2077.civilization.engine.handlers.AttackUnitCommandHandler
 import com.labs2077.civilization.engine.handlers.ConstructBuildingCommandHandler
+import com.labs2077.civilization.engine.handlers.FoundCityCommandHandler
 import com.labs2077.civilization.engine.handlers.GreetingCommandHandler
 import com.labs2077.civilization.engine.handlers.MoveUnitCommandHandler
 import com.labs2077.civilization.engine.handlers.RecruitUnitCommandHandler
@@ -79,6 +81,7 @@ fun createEngine(rules: Rules, state: GameState): GameEngine {
         add(MoveUnitCommand::class) { _, context, state -> MoveUnitCommandHandler(context, state) }
         add(RecruitUnitCommand::class, ::RecruitUnitCommandHandler)
         add(ConstructBuildingCommand::class, ::ConstructBuildingCommandHandler)
+        add(FoundCityCommand::class, ::FoundCityCommandHandler)
         // @formatter:on
     }
     return Engine(rules, state, registry)

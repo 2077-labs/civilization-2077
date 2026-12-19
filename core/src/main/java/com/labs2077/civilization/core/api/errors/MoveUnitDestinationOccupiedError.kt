@@ -11,4 +11,4 @@ data class MoveUnitDestinationOccupiedError(
 
     /** Jednostki, które znajdują się na polu docelowym. */
     val units: Collection<Unit>,
-) : Error("Miejsce docelowe jest zajęte: $unitId (cel = $destination, jednostki = $units).")
+) : Error("Miejsce docelowe jest zajęte: (cel = $destination).")

@@ -48,14 +48,14 @@ deco_crystal_shard
   index: 1
 deco_crystal_shard
   rotate: false
-  xy: 1847, 1679
+  xy: 1199, 901
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 2
 deco_crystal_shard
   rotate: false
-  xy: 489, 127
+  xy: 879, 515
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
@@ -83,14 +83,14 @@ deco_crystal_spire
   index: 3
 deco_desert_bones
   rotate: false
-  xy: 1199, 901
+  xy: 1461, 1291
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 1
 deco_desert_bones
   rotate: false
-  xy: 879, 515
+  xy: 1655, 1485
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
@@ -146,21 +146,21 @@ deco_desert_pole
   index: 2
 deco_desert_rock
   rotate: false
-  xy: 1461, 1291
+  xy: 1071, 703
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 1
 deco_desert_rock
   rotate: false
-  xy: 1655, 1485
+  xy: 2009, 1863
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 2
 deco_desert_rock
   rotate: false
-  xy: 1071, 703
+  xy: 1097, 727
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
@@ -188,21 +188,21 @@ deco_rad_barrel
   index: 3
 deco_rad_crack
   rotate: false
-  xy: 1847, 1653
+  xy: 1123, 727
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 1
 deco_rad_crack
   rotate: false
-  xy: 489, 101
+  xy: 1683, 1503
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 2
 deco_rad_crack
   rotate: false
-  xy: 2009, 1863
+  xy: 1709, 1503
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
@@ -237,21 +237,21 @@ deco_rad_sign
   index: 2
 deco_ruins_rubble
   rotate: false
-  xy: 1097, 727
+  xy: 713, 339
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 1
 deco_ruins_rubble
   rotate: false
-  xy: 1123, 727
+  xy: 739, 339
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 2
 deco_ruins_rubble
   rotate: false
-  xy: 1683, 1503
+  xy: 907, 533
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
@@ -370,21 +370,21 @@ deco_scrap_heap
   index: 3
 deco_scrap_plates
   rotate: false
-  xy: 1709, 1503
+  xy: 381, 77
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 1
 deco_scrap_plates
   rotate: false
-  xy: 1877, 1697
+  xy: 381, 51
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 2
 deco_scrap_plates
   rotate: false
-  xy: 1903, 1697
+  xy: 407, 77
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
@@ -426,21 +426,21 @@ deco_swamp_pipe
   index: 2
 deco_swamp_sludge
   rotate: false
-  xy: 1873, 1671
+  xy: 407, 51
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 1
 deco_swamp_sludge
   rotate: false
-  xy: 1899, 1671
+  xy: 433, 77
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
   index: 2
 deco_swamp_sludge
   rotate: false
-  xy: 519, 145
+  xy: 433, 51
   size: 24, 24
   orig: 24, 24
   offset: 0, 0
@@ -641,7 +641,7 @@ icon_ui_cursor
   orig: 32, 32
   offset: 0, 0
   index: -1
-icon_ui_defense
+icon_ui_disband
   rotate: false
   xy: 1555, 1333
   size: 32, 32
@@ -1068,16 +1068,30 @@ icon_ui_endturn
   orig: 192, 192
   offset: 0, 0
   index: 59
-icon_ui_move
+icon_ui_fortify
   rotate: false
   xy: 1941, 1851
   size: 32, 32
   orig: 32, 32
   offset: 0, 0
   index: -1
-icon_ui_selection
+icon_ui_found_city
   rotate: false
   xy: 1975, 1851
+  size: 32, 32
+  orig: 32, 32
+  offset: 0, 0
+  index: -1
+icon_ui_move
+  rotate: false
+  xy: 1847, 1671
+  size: 32, 32
+  orig: 32, 32
+  offset: 0, 0
+  index: -1
+icon_ui_selection
+  rotate: false
+  xy: 489, 119
   size: 32, 32
   orig: 32, 32
   offset: 0, 0

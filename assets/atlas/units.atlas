@@ -465,14 +465,14 @@ mech_attack
   size: 128, 128
   orig: 128, 128
   offset: 0, 0
-  index: 7
+  index: 6
 mech_attack
   rotate: false
   xy: 1041, 1691
   size: 128, 128
   orig: 128, 128
   offset: 0, 0
-  index: 6
+  index: 7
 mech_attack
   rotate: false
   xy: 1171, 1821
