@@ -5,23 +5,37 @@ import com.labs2077.civilization.core.models.Civilization
 import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.GameState
 import com.labs2077.civilization.core.models.HexagonGrid
+import com.labs2077.civilization.core.projection.layers.CompositeWorldLayer
+import com.labs2077.civilization.core.projection.layers.ExploredWorldLayer
+import com.labs2077.civilization.core.projection.layers.UnexploredWorldLayer
+import com.labs2077.civilization.core.projection.layers.VisibleWorldLayer
 import com.labs2077.civilization.core.projection.projection.WorldTileProjection
 import com.labs2077.civilization.core.projection.views.WorldTileView
 import com.labs2077.civilization.core.projection.views.toView
 
-class CivilizationFog(
+class Perspective(
     private val viewer: CivilizationId,
-    private val vision: Vision = Vision(),
     private val world: WorldLayer<WorldTileView>,
-    private val filter: EventFilter = EventFilter(viewer),
 ) {
+    private val vision: Vision = Vision()
+    private val filter: EventFilter = EventFilter(viewer)
 
-    fun apply(
+    constructor(viewer: CivilizationId, width: Int, height: Int) : this(
+        viewer = viewer,
+        world = CompositeWorldLayer(
+            VisibleWorldLayer(width, height, viewer = viewer),
+            ExploredWorldLayer(width, height),
+            UnexploredWorldLayer(width, height),
+        ),
+    )
+
+    fun observe(
         state: GameState, projection: HexagonGrid<WorldTileProjection>, events: List<Event>,
     ): Snapshot {
         val civilization = state.getViewerCivilization()
 
-        val visibility = civilization.getVisibleArea()
+        val visibility = civilization.getVisibleArea() //
+            .filterTo(mutableSetOf()) { it in world.view }
         val delta = vision.advance(next = visibility)
 
         world.update(projection, vision = delta)

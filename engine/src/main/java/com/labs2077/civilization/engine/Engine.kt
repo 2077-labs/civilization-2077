@@ -14,12 +14,8 @@ import com.labs2077.civilization.core.models.GameState
 import com.labs2077.civilization.core.models.HexagonGrid
 import com.labs2077.civilization.core.models.PlayerId
 import com.labs2077.civilization.core.projection.CivilizationFeed
-import com.labs2077.civilization.core.projection.CivilizationFog
+import com.labs2077.civilization.core.projection.Perspective
 import com.labs2077.civilization.core.projection.Snapshot
-import com.labs2077.civilization.core.projection.layers.CompositeWorldLayer
-import com.labs2077.civilization.core.projection.layers.ExploredWorldLayer
-import com.labs2077.civilization.core.projection.layers.UnexploredWorldLayer
-import com.labs2077.civilization.core.projection.layers.VisibleWorldLayer
 import com.labs2077.civilization.core.projection.projection.WorldTileProjection
 import com.labs2077.civilization.core.projection.projection.toProjection
 import com.labs2077.civilization.engine.dispatch.CommandHandlerFactoryRegistry
@@ -40,25 +36,19 @@ internal class Engine(
     // Pole wykorzystywane jest w poprzednim systemie, w którym nie istniała mgła wojny.
     override val state2 = state
 
-    private val fog: Map<CivilizationId, CivilizationFog> = state.civilizations.associate {
-        it.id to createCivilizationFog(it.id)
-    }
-
-    private fun createCivilizationFog(id: CivilizationId): CivilizationFog {
-        val (width, height) = with(state.map.tiles) { width to height }
-
-        return CivilizationFog(
-            viewer = id,
-            world = CompositeWorldLayer(
-                VisibleWorldLayer(width, height, viewer = id),
-                ExploredWorldLayer(width, height),
-                UnexploredWorldLayer(width, height),
-            ),
-        )
+    private val perspectives: Map<CivilizationId, Perspective> = state.civilizations.associate {
+        val perspective = with(state.map.tiles) {
+            Perspective(it.id, width, height)
+        }
+        it.id to perspective
     }
 
     private val feeds: Map<CivilizationId, CivilizationFeed> = //
-        fog.keys.associateWith { CivilizationFeed() }
+        perspectives.keys.associateWith { CivilizationFeed() }
+
+    init {
+        publish(state.toProjection(), events = emptyList())
+    }
 
     override fun subscribe(playerId: PlayerId): Pair<CivilizationId, Flow<Snapshot>> {
         val civilization = state.civilizations.firstOrNull {
@@ -103,8 +93,8 @@ internal class Engine(
     }
 
     private fun publish(projection: HexagonGrid<WorldTileProjection>, events: List<Event>) {
-        for ((civilizationId, fog) in fog) {
-            val snapshot = fog.apply(state, projection, events)
+        for ((civilizationId, fog) in perspectives) {
+            val snapshot = fog.observe(state, projection, events)
             feeds[civilizationId]?.publish(snapshot)
         }
     }
