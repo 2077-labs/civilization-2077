@@ -1,6 +1,7 @@
 package com.labs2077.civilization.core.api
 
 import com.labs2077.civilization.core.common.Result
+import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.Error
 import com.labs2077.civilization.core.models.GameState
 import com.labs2077.civilization.core.models.PlayerId
@@ -14,6 +15,6 @@ interface Engine {
     )
     val state2: GameState
 
-    fun subscribe(playerId: PlayerId): Flow<Snapshot>
-    fun dispatch(playerId: PlayerId, command: Command): Result<Unit, Error>
+    fun subscribe(playerId: PlayerId): Pair<CivilizationId, Flow<Snapshot>>
+    fun dispatch(civilizationId: CivilizationId, command: Command): Result<Unit, Error>
 }

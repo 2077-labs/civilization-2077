@@ -155,13 +155,13 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
         clients = civilizations.map { civilization ->
-            LocalClient(player = civilization.player, engine, scope)
+            LocalClient(playerId = civilization.player.id, engine, scope)
         }
 
         clients.forEach { client ->
             scope.launch {
                 client.updates.collect { snapshot ->
-                    println("client for ${client.player.id}:\t $snapshot")
+                    println("client for ${client.playerId}:\t $snapshot")
                 }
             }
         }
@@ -355,7 +355,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         }
 
         val client = clients.firstOrNull {
-            it.player.id == unit.civilization.player.id
+            it.playerId == unit.civilization.player.id
         }
 
         if (client == null) {
@@ -384,7 +384,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
     private fun openCityWindow(city: City) {
         // TODO: Odwoływanie się do aktualnego klienta w turze.
         val client = clients.firstOrNull {
-            it.player.id == city.civilization.player.id
+            it.playerId == city.civilization.player.id
         }
         if (client == null) {
             selectionLabel.setText("Nie znaleziono klienta dla miasta")
