@@ -21,7 +21,7 @@ class ExploredWorldLayer(initial: HexagonGrid<WorldTileView.Explored?>) :
         private set
 
     override fun update(projection: HexagonGrid<WorldTileProjection>, vision: Vision.Delta) {
-        for (position in (vision.before + vision.after)) {
+        for (position in (vision.disappeared + vision.appeared)) {
             _view[position] = projection[position].toView()
         }
         view = _view.toHexagonGrid()

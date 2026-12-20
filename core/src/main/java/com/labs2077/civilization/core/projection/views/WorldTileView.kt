@@ -16,7 +16,7 @@ sealed interface WorldTileView {
         val city: CityView? = null,
     ) : WorldTileView
 
-    class Visible(
+    data class Visible(
         val position: Hexagon,
         val terrain: Terrain,
         val owner: CivilizationId? = null,
