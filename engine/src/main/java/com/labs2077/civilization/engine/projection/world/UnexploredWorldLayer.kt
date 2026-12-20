@@ -1,8 +1,8 @@
-package com.labs2077.civilization.core.projection.layers
+package com.labs2077.civilization.engine.projection.world
 
 import com.labs2077.civilization.core.models.HexagonGrid
-import com.labs2077.civilization.core.projection.WorldLayer
-import com.labs2077.civilization.core.projection.views.WorldTileView
+import com.labs2077.civilization.core.views.WorldTileView
+import com.labs2077.civilization.engine.projection.vision.WorldLayer
 
 class UnexploredWorldLayer(width: Int, height: Int) : WorldLayer<WorldTileView.Unexplored> {
 

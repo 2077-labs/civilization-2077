@@ -7,8 +7,8 @@ import com.labs2077.civilization.core.common.Result
 import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.Error
 import com.labs2077.civilization.core.models.PlayerId
-import com.labs2077.civilization.core.projection.Snapshot
-import com.labs2077.civilization.core.projection.views.StateView
+import com.labs2077.civilization.core.api.Snapshot
+import com.labs2077.civilization.core.views.StateView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow

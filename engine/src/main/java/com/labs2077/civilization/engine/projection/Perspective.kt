@@ -1,17 +1,20 @@
-package com.labs2077.civilization.core.projection
+package com.labs2077.civilization.engine.projection
 
 import com.labs2077.civilization.core.api.Event
+import com.labs2077.civilization.core.api.Snapshot
 import com.labs2077.civilization.core.models.Civilization
 import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.GameState
 import com.labs2077.civilization.core.models.HexagonGrid
-import com.labs2077.civilization.core.projection.layers.CompositeWorldLayer
-import com.labs2077.civilization.core.projection.layers.ExploredWorldLayer
-import com.labs2077.civilization.core.projection.layers.UnexploredWorldLayer
-import com.labs2077.civilization.core.projection.layers.VisibleWorldLayer
-import com.labs2077.civilization.core.projection.projection.WorldTileProjection
-import com.labs2077.civilization.core.projection.views.WorldTileView
-import com.labs2077.civilization.core.projection.views.toView
+import com.labs2077.civilization.core.views.WorldTileView
+import com.labs2077.civilization.core.views.toView
+import com.labs2077.civilization.engine.projection.vision.EventFilter
+import com.labs2077.civilization.engine.projection.vision.Vision
+import com.labs2077.civilization.engine.projection.world.CompositeWorldLayer
+import com.labs2077.civilization.engine.projection.world.ExploredWorldLayer
+import com.labs2077.civilization.engine.projection.world.UnexploredWorldLayer
+import com.labs2077.civilization.engine.projection.world.VisibleWorldLayer
+import com.labs2077.civilization.engine.projection.vision.WorldLayer
 
 class Perspective(
     private val viewer: CivilizationId,

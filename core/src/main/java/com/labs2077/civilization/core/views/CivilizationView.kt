@@ -1,4 +1,4 @@
-package com.labs2077.civilization.core.projection.views
+package com.labs2077.civilization.core.views
 
 import com.labs2077.civilization.core.models.Civilization
 import com.labs2077.civilization.core.models.CivilizationId

@@ -13,11 +13,11 @@ import com.labs2077.civilization.core.models.Error
 import com.labs2077.civilization.core.models.GameState
 import com.labs2077.civilization.core.models.HexagonGrid
 import com.labs2077.civilization.core.models.PlayerId
-import com.labs2077.civilization.core.projection.CivilizationFeed
-import com.labs2077.civilization.core.projection.Perspective
-import com.labs2077.civilization.core.projection.Snapshot
-import com.labs2077.civilization.core.projection.projection.WorldTileProjection
-import com.labs2077.civilization.core.projection.projection.toProjection
+import com.labs2077.civilization.engine.projection.Feed
+import com.labs2077.civilization.engine.projection.Perspective
+import com.labs2077.civilization.core.api.Snapshot
+import com.labs2077.civilization.engine.projection.WorldTileProjection
+import com.labs2077.civilization.engine.projection.toProjection
 import com.labs2077.civilization.engine.dispatch.CommandHandlerFactoryRegistry
 import com.labs2077.civilization.engine.handlers.AttackUnitCommandHandler
 import com.labs2077.civilization.engine.handlers.ConstructBuildingCommandHandler
@@ -43,8 +43,8 @@ internal class Engine(
         it.id to perspective
     }
 
-    private val feeds: Map<CivilizationId, CivilizationFeed> = //
-        perspectives.keys.associateWith { CivilizationFeed() }
+    private val feeds: Map<CivilizationId, Feed> = //
+        perspectives.keys.associateWith { Feed() }
 
     init {
         publish(state.toProjection(), events = emptyList())

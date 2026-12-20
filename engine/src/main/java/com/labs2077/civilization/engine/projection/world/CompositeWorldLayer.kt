@@ -1,10 +1,10 @@
-package com.labs2077.civilization.core.projection.layers
+package com.labs2077.civilization.engine.projection.world
 
 import com.labs2077.civilization.core.models.HexagonGrid
-import com.labs2077.civilization.core.projection.Vision
-import com.labs2077.civilization.core.projection.WorldLayer
-import com.labs2077.civilization.core.projection.projection.WorldTileProjection
-import com.labs2077.civilization.core.projection.views.WorldTileView
+import com.labs2077.civilization.core.views.WorldTileView
+import com.labs2077.civilization.engine.projection.vision.Vision
+import com.labs2077.civilization.engine.projection.vision.WorldLayer
+import com.labs2077.civilization.engine.projection.WorldTileProjection
 
 /**
  * Tworzy obraz wszystkich wchodzących w nią warstw.

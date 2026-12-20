@@ -1,4 +1,4 @@
-package com.labs2077.civilization.core.projection
+package com.labs2077.civilization.engine.projection.vision
 
 import com.labs2077.civilization.core.models.Hexagon
 

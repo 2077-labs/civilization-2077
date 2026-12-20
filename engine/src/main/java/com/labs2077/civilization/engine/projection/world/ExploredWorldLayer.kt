@@ -1,13 +1,13 @@
-package com.labs2077.civilization.core.projection.layers
+package com.labs2077.civilization.engine.projection.world
 
 import com.labs2077.civilization.core.models.HexagonGrid
 import com.labs2077.civilization.core.models.MutableHexagonGrid
 import com.labs2077.civilization.core.models.emptyHexagonGrid
-import com.labs2077.civilization.core.projection.Vision
-import com.labs2077.civilization.core.projection.WorldLayer
-import com.labs2077.civilization.core.projection.projection.WorldTileProjection
-import com.labs2077.civilization.core.projection.views.WorldTileView
-import com.labs2077.civilization.core.projection.views.toExploredView
+import com.labs2077.civilization.core.views.WorldTileView
+import com.labs2077.civilization.core.views.toExploredView
+import com.labs2077.civilization.engine.projection.vision.Vision
+import com.labs2077.civilization.engine.projection.vision.WorldLayer
+import com.labs2077.civilization.engine.projection.WorldTileProjection
 
 class ExploredWorldLayer(initial: HexagonGrid<WorldTileView.Explored?>) :
     WorldLayer<WorldTileView.Explored> {

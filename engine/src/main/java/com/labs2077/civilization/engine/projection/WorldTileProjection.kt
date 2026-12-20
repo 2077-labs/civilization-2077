@@ -1,4 +1,4 @@
-package com.labs2077.civilization.core.projection.projection
+package com.labs2077.civilization.engine.projection
 
 import com.labs2077.civilization.core.models.City
 import com.labs2077.civilization.core.models.CivilizationId

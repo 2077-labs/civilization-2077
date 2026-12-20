@@ -3,8 +3,7 @@ package com.labs2077.civilization.core.api
 import com.labs2077.civilization.core.common.Result
 import com.labs2077.civilization.core.models.Error
 import com.labs2077.civilization.core.models.GameState
-import com.labs2077.civilization.core.projection.views.StateView
-import com.labs2077.civilization.core.projection.Snapshot
+import com.labs2077.civilization.core.views.StateView
 import kotlinx.coroutines.flow.SharedFlow
 
 interface Client {

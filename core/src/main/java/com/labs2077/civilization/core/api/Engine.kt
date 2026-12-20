@@ -5,7 +5,6 @@ import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.Error
 import com.labs2077.civilization.core.models.GameState
 import com.labs2077.civilization.core.models.PlayerId
-import com.labs2077.civilization.core.projection.Snapshot
 import kotlinx.coroutines.flow.Flow
 
 interface Engine {
