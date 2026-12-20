@@ -112,9 +112,6 @@ class AttackUnitCommandHandlerTests {
         ),
     )
 
-    /** Tymczasowo ustawiana widoczność celów; domyślnie wszystko jest widoczne. */
-    private var targetsVisible = true
-
     @Nested
     @DisplayName("Validation")
     inner class Validation {
@@ -205,9 +202,11 @@ class AttackUnitCommandHandlerTests {
 
         @Test
         fun `given target not visible then return AttackUnitTargetNotVisibleError`() {
-            targetsVisible = false
-            val attacker = createAndAddUnit(meleeDefinition, ownedCivilization, ORIGIN_TILE)
-            val target = createAndAddUnit(meleeDefinition, enemyCivilization, ADJACENT_TILE)
+            // Atakujący nie jest w stanie zobaczyć jednostki, ale jest ona w jego zasięgu ataku.
+            val attacker = createAndAddUnit(
+                artilleryDefinition.copy(vision = 1), ownedCivilization, ORIGIN_TILE
+            )
+            val target = createAndAddUnit(meleeDefinition, enemyCivilization, DISTANCE_3_TILE)
 
             val error = assertAttackFailsWith<AttackUnitTargetNotVisibleError>(attacker, target)
 
@@ -304,6 +303,18 @@ class AttackUnitCommandHandlerTests {
             )
             Assertions.assertTrue(expected in events)
         }
+
+        @Test
+        fun `given target visible by other ally unit then succeed`() {
+            // Atakujący nie widzi bezpośrednio jednostki, ale widzi ją jednostka sojusznicza (z tej samej cywilizacji).
+            val attacker = createAndAddUnit(
+                artilleryDefinition.copy(vision = 1), ownedCivilization, ORIGIN_TILE
+            )
+            createAndAddUnit(meleeDefinition, ownedCivilization, DISTANCE_2_TILE) // Sojusznik
+            val target = createAndAddUnit(meleeDefinition, enemyCivilization, DISTANCE_3_TILE)
+
+            assertAttackSucceeds(attacker, target)
+        }
     }
 
     @Nested
@@ -390,7 +401,7 @@ class AttackUnitCommandHandlerTests {
         isArmored = isArmored,
         health = FULL_HEALTH,
         movement = 10,
-        vision = 1,
+        vision = 5,
         abilities = if (attackRange > 0) setOf(UnitAbility.ATTACK) else emptySet(),
         cost = Resources(),
     )
@@ -429,7 +440,9 @@ class AttackUnitCommandHandlerTests {
         val result = handle(attacker, target)
 
         if (result !is Result.Success) {
-            throw AssertionFailedError("Attack should succeed.", Error::class.simpleName, result)
+            throw AssertionFailedError(
+                "Attack should succeed.", Result.Success::class.simpleName, result
+            )
         }
         return result.value
     }
@@ -438,7 +451,6 @@ class AttackUnitCommandHandlerTests {
         val handler = AttackUnitCommandHandler(
             context = context,
             state = state,
-            visibility = { _, _ -> targetsVisible },
             damageCalculator = DamageCalculator { 1.0 },
         )
         val command = AttackUnitCommand(attacker.id, target.id)

@@ -1,24 +1,24 @@
 package com.Labs2077.civgame.client.rendering
 
 import com.Labs2077.civgame.client.assets.AssetProvider
+import com.Labs2077.civgame.client.combat.FloatingCombatText
 import com.Labs2077.civgame.client.decoration.DecorationId
 import com.Labs2077.civgame.client.rendering.camera.GameCamera
 import com.Labs2077.civgame.client.units.UnitAnimation
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.Animation
+import com.badlogic.gdx.graphics.g2d.GlyphLayout
 import com.badlogic.gdx.graphics.g2d.PolygonSpriteBatch
 import com.badlogic.gdx.graphics.g2d.TextureRegion
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.utils.Array
 import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.Hexagon
 import com.labs2077.civilization.core.models.Terrain
 import com.labs2077.civilization.core.models.TerrainDefinitionId
-import com.labs2077.civilization.core.models.Unit
 import com.labs2077.civilization.core.models.UnitDefinitionId
 import kotlin.math.sqrt
-import com.badlogic.gdx.graphics.g2d.GlyphLayout
-import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 
 class WorldRenderer(
     private val assets: AssetProvider
@@ -72,6 +72,13 @@ class WorldRenderer(
 
         /** Korekta poziomego centrowania cyfry - rekompensuje asymetryczny bearing fontu */
         const val CITY_LEVEL_DIGIT_X_BIAS = 0.05f
+
+        /** Wysokość i przesunięcie unoszących się obrażeń wyrażone względem hexSize. */
+        const val COMBAT_TEXT_HEIGHT_RATIO = 0.45f
+        const val COMBAT_TEXT_OFFSET_Y_RATIO = 0.9f
+        const val UNIT_HEALTH_BAR_WIDTH_RATIO = 0.75f
+        const val UNIT_HEALTH_BAR_HEIGHT_RATIO = 0.07f
+        const val UNIT_HEALTH_BAR_OFFSET_RATIO = 0.08f
     }
 
     /**
@@ -82,7 +89,12 @@ class WorldRenderer(
      *                wyrażony w jednostkach świata gry.
      */
     fun renderTiles(
-        tiles: Iterable<Terrain>, camera: GameCamera, hexSize: Float
+        tiles: Iterable<Terrain>,
+        camera: GameCamera,
+        hexSize: Float,
+        visibilityOf: (Hexagon) -> TileVisibilityState = {
+            TileVisibilityState.VISIBLE
+        }
     ) {
         // Promień hexa nie może być mniejszy lub równy 0
         require(hexSize > 0f)
@@ -113,8 +125,10 @@ class WorldRenderer(
         visibleTilesByTerrain.values.forEach { it.clear() }
 
         // Zbieramy wyłącznie widoczne kafleki i grupujemy je według typu terenu.
+        // Zbieramy kafelki widoczne na ekranie i wcześniej odkryte.
         for (tile in tiles) {
             val center = axialToWorld(tile.position, hexSize, worldPosition)
+
             if (!isVisible(
                     center.x,
                     center.y,
@@ -126,6 +140,17 @@ class WorldRenderer(
                     cameraTop
                 )
             ) continue
+
+            when (visibilityOf(tile.position)) {
+                TileVisibilityState.VISIBLE ->
+                    batch.setColor(Color.WHITE)
+
+                TileVisibilityState.EXPLORED ->
+                    batch.setColor(0.35f, 0.38f, 0.45f, 1f)
+
+                TileVisibilityState.UNEXPLORED ->
+                    batch.setColor(0.12f, 0.15f, 0.22f, 1f)
+            }
 
             visibleTilesByTerrain
                 .getOrPut(tile.definition.id) { mutableListOf() }
@@ -165,6 +190,19 @@ class WorldRenderer(
                     // Zamiana współrzędnych heksa z axial na pozycję świata
                     val center = axialToWorld(tile.position, hexSize, worldPosition)
 
+                    when (visibilityOf(tile.position)) {
+                        TileVisibilityState.VISIBLE ->
+                            batch.setColor(Color.WHITE)
+
+                        TileVisibilityState.EXPLORED ->
+                            batch.setColor(0.35f, 0.38f, 0.45f, 1f)
+
+                        TileVisibilityState.UNEXPLORED ->
+                            batch.setColor(0.12f, 0.15f, 0.22f, 1f)
+                    }
+
+
+
                     // Rysowanie grafiki na ekranie
                     batch.draw(
                         hexMask,
@@ -173,7 +211,12 @@ class WorldRenderer(
                         drawW,
                         drawH
                     )
+
+
+                    batch.setColor(Color.WHITE)
                 }
+
+
 
                 // Opróżnienie bufora przed zmianą zmiennych uniform shadera dla kolejnego rodzaju terenu
                 batch.flush()
@@ -193,7 +236,7 @@ class WorldRenderer(
         cities: List<CitySprite>,
         camera: GameCamera,
         hexSize: Float,
-        isTileVisible: (Hexagon) -> Boolean
+        visibilityOf: (Hexagon) -> TileVisibilityState
     ) {
         val radius = hexSize * CITY_LEVEL_BADGE_RADIUS
         val borderThickness = radius * CITY_LEVEL_BADGE_BORDER_RATIO
@@ -208,16 +251,28 @@ class WorldRenderer(
 
         try {
             for (city in cities) {
-                if (!isTileVisible(city.tile)) continue
+                val cityVisibility = visibilityOf(city.tile)
+                if (cityVisibility == TileVisibilityState.UNEXPLORED) continue
+
 
                 val center = axialToWorld(city.tile, hexSize, worldPosition)
                 val badgeX = center.x + offset
                 val badgeY = center.y + offset
 
-                cityBadgeRenderer.setColor(0.92f, 0.78f, 0.42f, 1f)
+                val explored = cityVisibility == TileVisibilityState.EXPLORED
+
+                if (explored) {
+                    cityBadgeRenderer.setColor(0.38f, 0.34f, 0.24f, 1f)
+                } else {
+                    cityBadgeRenderer.setColor(0.92f, 0.78f, 0.42f, 1f)
+                }
                 cityBadgeRenderer.circle(badgeX, badgeY, outerRadius, 24)
 
-                cityBadgeRenderer.setColor(0.055f, 0.065f, 0.085f, 0.96f)
+                if (explored) {
+                    cityBadgeRenderer.setColor(0.035f, 0.04f, 0.055f, 0.96f)
+                } else {
+                    cityBadgeRenderer.setColor(0.055f, 0.065f, 0.085f, 0.96f)
+                }
                 cityBadgeRenderer.circle(badgeX, badgeY, radius, 24)
             }
         } finally {
@@ -239,7 +294,7 @@ class WorldRenderer(
         val targetDigitHeight = radius * CITY_LEVEL_DIGIT_HEIGHT_RATIO
         val fontScale = targetDigitHeight / font.data.capHeight
         font.data.setScale(fontScale)
-        font.setColor(Color.WHITE)
+            font.setColor(Color.WHITE)
         // Wyłączamy zaokrąglanie pozycji glifów do liczb całkowitych - rysujemy w świecie
         // gry (camera.combined).
         // useIntegerPositions = true potrafi przy małej skali skolapsować szerokość
@@ -254,7 +309,16 @@ class WorldRenderer(
 
         try {
             for (city in cities) {
-                if (!isTileVisible(city.tile)) continue
+                val cityVisibility = visibilityOf(city.tile)
+                if (cityVisibility == TileVisibilityState.UNEXPLORED) continue
+
+                font.setColor(
+                    if (cityVisibility == TileVisibilityState.EXPLORED) {
+                        Color.LIGHT_GRAY
+                    } else {
+                        Color.WHITE
+                    }
+                )
 
                 val center = axialToWorld(city.tile, hexSize, worldPosition)
                 val badgeX = center.x + offset
@@ -267,7 +331,8 @@ class WorldRenderer(
                 cityLevelLayout.setText(font, levelText)
 
                 // Wyśrodkowanie numeru w plakietce
-                val textX = badgeX - cityLevelLayout.width / 2f - targetDigitHeight * CITY_LEVEL_DIGIT_X_BIAS
+                val textX =
+                    badgeX - cityLevelLayout.width / 2f - targetDigitHeight * CITY_LEVEL_DIGIT_X_BIAS
                 val textY = badgeY + cityLevelLayout.height / 2f
 
                 // Tekst dorysowany kilkukrotnie z małym przesunięciem
@@ -287,99 +352,95 @@ class WorldRenderer(
             font.setUseIntegerPositions(previousUseIntegerPositions)
         }
     }
-    /**
-     * Rysuje na ekranie wszystkie żywe i widoczne jednostki.
-     * @param units zbiór jednostek do wyrenderowania
-     * @param camera kamera określająca aktualny obszar widzenia na mapie
-     * @param hexSize promień heksagonu (odległość od środka do wierzchołka)
-     *                wyrażony w jednostkach świata gry.
-     * @param stateTime całkowity czas animacji (w sekundach) służący do wybrania odpowiedniej klatki.
-     */
-    fun renderUnits(
-        units: Iterable<Unit>, camera: GameCamera, hexSize: Float, stateTime: Float
+
+    private fun renderUnitHealthBars(
+        units: List<UnitSprite>,
+        camera: GameCamera,
+        hexSize: Float,
+        visibilityOf: (Hexagon) -> TileVisibilityState
     ) {
-
-        require(hexSize > 0f)
-
-        /*
-            Ustala bok kwadratowego obrazka jednostki
-            na równy szerokości heksagonu (od ścianki do ścianki).
-            Dzięki temu wszystkie jednostki mają jednakowy rozmiar
-            wizualny względem kafelków mapy.
-        */
         val unitSize = sqrt(3f) * hexSize
-        val halfWidth = camera.viewportWidth * camera.zoom / 2f
-        val halfHeight = camera.viewportHeight * camera.zoom / 2f
+        val barWidth = unitSize * UNIT_HEALTH_BAR_WIDTH_RATIO
+        val barHeight = unitSize * UNIT_HEALTH_BAR_HEIGHT_RATIO
+        val barOffset = unitSize * UNIT_HEALTH_BAR_OFFSET_RATIO
 
-        // Wylicza prostokąt widoczny aktualnie na ekranie, uwzględniając zoom kamery.
-        val cameraLeft = camera.position.x - halfWidth
-        val cameraRight = camera.position.x + halfWidth
-
-        val cameraBottom = camera.position.y - halfHeight
-        val cameraTop = camera.position.y + halfHeight
-
-        /*
-            Przekazuje do SpriteBatch macierz kamery,
-            dzięki której współrzędne obiektów podawane w świecie gry
-            są poprawnie przekształcane do przestrzeni widoku.
-        */
-        batch.projectionMatrix = camera.combined
-        batch.begin()
+        cityBadgeRenderer.projectionMatrix = camera.combined
+        cityBadgeRenderer.begin(ShapeRenderer.ShapeType.Filled)
 
         try {
             for (unit in units) {
-                // Jeśli jednostka została pokonana i nie żyje, funkcja natychmiast ją pomija.
-                if (!unit.isAlive) continue
+                val unitTile = worldToAxial(unit.x, unit.y, hexSize)
+                if (visibilityOf(unitTile) != TileVisibilityState.VISIBLE) continue
+                val health = unit.health ?: continue
+                val maxHealth = unit.maxHealth ?: continue
 
-                /*
-                    Przelicza współrzędne axial jednostki na pozycję X i Y
-                    w świecie gry.
-                    Następnie ta pozycja jest wykorzystywana do sprawdzenia,
-                    czy jednostka jest przynajmniej częściowo widoczna dla kamery.
-                */
-                val center = axialToWorld(unit.position, hexSize, worldPosition)
+                // Pomijamy jednostki z pełnym lub zerowym zdrowiem
+                if (maxHealth <= 0 || health <= 0 || health >= maxHealth) continue
 
-                if (!isVisible(
-                        center.x,
-                        center.y,
-                        unitSize,
-                        unitSize,
-                        cameraLeft,
-                        cameraRight,
-                        cameraBottom,
-                        cameraTop
-                    )
-                ) {
-                    continue
-                }
+                val healthRatio = (health.toFloat() / maxHealth).coerceIn(0f, 1f)
 
-                /*
-                    Funkcja najpierw sprawdza własną podręczną mapę unitAnimations.
-                    Jeśli animacja już tam jest, bierze ją od razu.
-                    Jeśli nie ma jej jeszcze w pamięci podręcznej, pobiera ją z assets
-                 */
-                val animation = stateAnimations.getOrPut(
-                    Triple(unit.civilization.id, unit.definition.id, UnitAnimation.IDLE)
-                ) {
-                    assets.unitAnimation(
-                        unit.civilization.id, unit.definition.id, UnitAnimation.IDLE.id
-                    )
-                }
+                val barX = unit.x - barWidth / 2f
+                val barY = unit.y + unitSize / 2f + barOffset
 
-                /*
-                    Na podstawie całkowitego czasu, jaki upłynął od uruchomienia ekranu
-                    wybiera pojedynczy obrazek (TextureRegion), który ma być wyświetlony
-                    w tej konkretnej ułamkowej sekundzie animacji.
-                 */
-                val region = animation.getKeyFrame(stateTime)
+                // Ciemne tło paska
+                cityBadgeRenderer.setColor(0.08f, 0.08f, 0.08f, 0.95f)
+                cityBadgeRenderer.rect(barX, barY, barWidth, barHeight)
 
-                // Rysuje wybraną klatkę animacji na środku kafelka
-                batch.draw(
-                    region, center.x - unitSize / 2f, center.y - unitSize / 2f, unitSize, unitSize
+                // Zielone wypełnienie odpowiadające aktualnemu HP
+                cityBadgeRenderer.setColor(0.2f, 0.8f, 0.25f, 1f)
+                cityBadgeRenderer.rect(
+                    barX,
+                    barY,
+                    barWidth * healthRatio,
+                    barHeight
+                )
+            }
+        } finally {
+            cityBadgeRenderer.end()
+        }
+    }
+    /**
+     * Rysuje unoszące się wartości obrażeń (np. `-10`) w przestrzeni świata gry.
+     *
+     * Tymczasowo przeskalowuje wspólną czcionkę UI do jednostek świata i wyłącza przyciąganie
+     * glifów do pełnych pikseli, a po zakończeniu przywraca poprzedni stan czcionki.
+     */
+    fun renderCombatTexts(
+        texts: List<FloatingCombatText>,
+        camera: GameCamera,
+        hexSize: Float
+    ) {
+        if (texts.isEmpty()) return
+
+        val font = assets.uiFont
+        val prevScaleX = font.data.scaleX
+        val prevScaleY = font.data.scaleY
+        val prevIntPos = font.usesIntegerPositions()
+        previousCityLevelFontColor.set(font.color)
+
+        // Skalujemy czcionkę proporcjonalnie do hexSize, podobnie jak w plakietkach poziomu miasta.
+        val targetHeight = hexSize * COMBAT_TEXT_HEIGHT_RATIO
+        font.data.setScale(targetHeight / font.data.capHeight)
+        font.setUseIntegerPositions(false)
+
+        batch.projectionMatrix = camera.combined
+        batch.begin()
+        try {
+            for (item in texts) {
+                font.setColor(1f, 0.35f, 0.3f, item.alpha)
+                cityLevelLayout.setText(font, item.text)
+                font.draw(
+                    batch,
+                    item.text,
+                    item.worldX - cityLevelLayout.width / 2f,
+                    item.worldY + hexSize * COMBAT_TEXT_OFFSET_Y_RATIO,
                 )
             }
         } finally {
             batch.end()
+            font.setColor(previousCityLevelFontColor)
+            font.data.setScale(prevScaleX, prevScaleY)
+            font.setUseIntegerPositions(prevIntPos)
         }
     }
 
@@ -397,7 +458,7 @@ class WorldRenderer(
      *                wyrażony w jednostkach świata gry.
      * @param stateTime całkowity czas animacji (w sekundach) służący do wybrania odpowiedniej klatki.
      * @param fadeOccluders określa, czy dekoracje zasłaniające jednostki mają być półprzezroczyste.
-     * @param isTileVisible opcjonalny filtr widoczności kafelka (np. dla mgły wojny).
+     * @param visibilityOf funkcja zwracająca stan widoczności wskazanego kafelka.
      */
     fun renderWorldObjects(
         cities: List<CitySprite>,
@@ -407,7 +468,9 @@ class WorldRenderer(
         hexSize: Float,
         stateTime: Float,
         fadeOccluders: Boolean,
-        isTileVisible: (Hexagon) -> Boolean = { true }
+        visibilityOf: (Hexagon) -> TileVisibilityState = {
+            TileVisibilityState.VISIBLE
+        }
     ) {
         require(hexSize > 0f)
 
@@ -424,6 +487,8 @@ class WorldRenderer(
         val sorted = units.sortedByDescending { it.y }
         var next = 0
 
+
+
         fun drawUnit(u: UnitSprite) {
             if (!isVisible(
                     u.x,
@@ -436,12 +501,30 @@ class WorldRenderer(
                     cameraTop
                 )
             ) return
-            val anim = if (u.moving) UnitAnimation.MOVE else UnitAnimation.IDLE
-            val region = stateAnimations.getOrPut(Triple(u.civilizationId, u.unitTypeId, anim)) {
-                assets.unitAnimation(u.civilizationId, u.unitTypeId, anim.id)
+
+            val unitTile = worldToAxial(u.x, u.y, hexSize)
+
+            if (visibilityOf(unitTile) != TileVisibilityState.VISIBLE) {
+                return
             }
-                .getKeyFrame(stateTime)
-            // Przy ruchu w lewo odbijamy sprite w poziomie (ujemna szerokość rysowania).
+
+            // Animacja ataku odtwarzana jest jednorazowo (NORMAL), pozostałe są zapętlane (LOOP).
+            val playMode = if (u.animation == UnitAnimation.ATTACK) {
+                Animation.PlayMode.NORMAL
+            } else {
+                Animation.PlayMode.LOOP
+            }
+            val region =
+                stateAnimations.getOrPut(Triple(u.civilizationId, u.unitTypeId, u.animation)) {
+                    assets.unitAnimation(u.civilizationId, u.unitTypeId, u.animation.id, playMode)
+                }
+                    .getKeyFrame(u.animationTime ?: stateTime)
+
+            // Nadpisujemy kolor batcha tylko przy aktywnym efekcie (flash trafienia lub zanikanie).
+            val customColor = u.tintR != 1f || u.tintG != 1f || u.tintB != 1f || u.tintA != 1f
+            if (customColor) batch.setColor(u.tintR, u.tintG, u.tintB, u.tintA)
+
+            // Odbicie poziome przy ruchu lub ataku w lewo (ujemna szerokość rysowania).
             if (u.flipX) batch.draw(
                 region,
                 u.x + unitSize / 2f,
@@ -450,6 +533,8 @@ class WorldRenderer(
                 unitSize
             )
             else batch.draw(region, u.x - unitSize / 2f, u.y - unitSize / 2f, unitSize, unitSize)
+
+            if (customColor) batch.setColor(Color.WHITE)
         }
 
         // Sprawdza, czy prostokąt dekoracji nachodzi na korpus (~60% rozmiaru) narysowanej jednostki.
@@ -457,7 +542,13 @@ class WorldRenderer(
             val half = unitSize * 0.3f
             for (i in 0 until next) {
                 val u = sorted[i]
-                if (u.x + half > left && u.x - half < right && u.y + half > bottom && u.y - half < top) return true
+
+                val unitTile = worldToAxial(u.x, u.y, hexSize)
+                if (visibilityOf(unitTile) != TileVisibilityState.VISIBLE) continue
+
+                if (u.x + half > left && u.x - half < right &&
+                    u.y + half > bottom && u.y - half < top
+                ) return true
             }
             return false
         }
@@ -467,7 +558,9 @@ class WorldRenderer(
         try {
             // Miasta rysujemy w pierwszej kolejności pod wszystkimi pozostałymi obiektami.
             for (city in cities) {
-                if (!isTileVisible(city.tile)) continue
+                val cityVisibility = visibilityOf(city.tile)
+
+                if (cityVisibility == TileVisibilityState.UNEXPLORED) continue
                 val c = axialToWorld(city.tile, hexSize, worldPosition)
                 val region = cityAnimations.getOrPut(city.civilizationId to city.level) {
                     assets.cityAnimation(city.civilizationId, city.level)
@@ -486,7 +579,13 @@ class WorldRenderer(
                         cameraTop
                     )
                 ) continue
+                if (cityVisibility == TileVisibilityState.EXPLORED) {
+                    batch.setColor(0.35f, 0.38f, 0.45f, 1f)
+                } else {
+                    batch.setColor(Color.WHITE)
+                }
                 batch.draw(region, c.x - w / 2f, c.y - h / 2f, w, h)
+                batch.setColor(Color.WHITE)
             }
 
             // Dekoracje i jednostki przeplatamy według pozycji stóp (algorytm malarza).
@@ -496,7 +595,8 @@ class WorldRenderer(
                     drawUnit(sorted[next++])
                 }
 
-                if (!isTileVisible(sprite.tile)) continue
+                val decorationVisibility = visibilityOf(sprite.tile)
+                if (decorationVisibility == TileVisibilityState.UNEXPLORED) continue
 
                 val frames = decorationFrames.getOrPut(sprite.decorationId) {
                     assets.decorationFrames(sprite.decorationId)
@@ -517,16 +617,30 @@ class WorldRenderer(
                     sprite.footX + width / 2f,
                     sprite.footY + height
                 )
-                if (faded) batch.setColor(1f, 1f, 1f, 0.5f)
+                when {
+                    decorationVisibility == TileVisibilityState.EXPLORED && faded ->
+                        batch.setColor(0.35f, 0.38f, 0.45f, 0.5f)
+
+                    decorationVisibility == TileVisibilityState.EXPLORED ->
+                        batch.setColor(0.35f, 0.38f, 0.45f, 1f)
+
+                    faded ->
+                        batch.setColor(1f, 1f, 1f, 0.5f)
+
+                    else ->
+                        batch.setColor(Color.WHITE)
+                }
+
                 batch.draw(region, sprite.footX - width / 2f, sprite.footY, width, height)
-                if (faded) batch.setColor(Color.WHITE)
+                batch.setColor(Color.WHITE)
             }
             // reszta jednostek (w modelu A: wszystkie)
             while (next < sorted.size) drawUnit(sorted[next++])
         } finally {
             batch.end()
         }
-        renderCityLevelBadges(cities, camera, hexSize, isTileVisible)
+        renderCityLevelBadges(cities, camera, hexSize, visibilityOf)
+        renderUnitHealthBars(units, camera, hexSize, visibilityOf)
     }
 
     /**

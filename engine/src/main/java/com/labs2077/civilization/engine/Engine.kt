@@ -2,6 +2,7 @@ package com.labs2077.civilization.engine
 
 import com.labs2077.civilization.core.api.Command
 import com.labs2077.civilization.core.api.Event
+import com.labs2077.civilization.core.api.Snapshot
 import com.labs2077.civilization.core.api.commands.AttackUnitCommand
 import com.labs2077.civilization.core.api.commands.ConstructBuildingCommand
 import com.labs2077.civilization.core.api.commands.FoundCityCommand
@@ -13,17 +14,16 @@ import com.labs2077.civilization.core.models.Error
 import com.labs2077.civilization.core.models.GameState
 import com.labs2077.civilization.core.models.HexagonGrid
 import com.labs2077.civilization.core.models.PlayerId
-import com.labs2077.civilization.engine.projection.Feed
-import com.labs2077.civilization.engine.projection.Perspective
-import com.labs2077.civilization.core.api.Snapshot
-import com.labs2077.civilization.engine.projection.WorldTileProjection
-import com.labs2077.civilization.engine.projection.toProjection
 import com.labs2077.civilization.engine.dispatch.CommandHandlerFactoryRegistry
 import com.labs2077.civilization.engine.handlers.AttackUnitCommandHandler
 import com.labs2077.civilization.engine.handlers.ConstructBuildingCommandHandler
 import com.labs2077.civilization.engine.handlers.FoundCityCommandHandler
 import com.labs2077.civilization.engine.handlers.MoveUnitCommandHandler
 import com.labs2077.civilization.engine.handlers.RecruitUnitCommandHandler
+import com.labs2077.civilization.engine.projection.Feed
+import com.labs2077.civilization.engine.projection.Perspective
+import com.labs2077.civilization.engine.projection.WorldTileProjection
+import com.labs2077.civilization.engine.projection.toProjection
 import kotlinx.coroutines.flow.Flow
 import com.labs2077.civilization.core.api.Engine as GameEngine
 
@@ -64,7 +64,9 @@ internal class Engine(
     }
 
     @Suppress("MoveVariableDeclarationIntoWhen")
-    override fun dispatch(civilizationId: CivilizationId, command: Command): Result<Unit, Error> {
+    override fun dispatch(
+        civilizationId: CivilizationId, command: Command,
+    ): Result<List<Event>, Error> {
         val result = execute(civilizationId, command)
 
         val events = when (result) {
@@ -76,7 +78,7 @@ internal class Engine(
 
         publish(projection, events)
 
-        return Result.Success(Unit)
+        return Result.Success(events)
     }
 
     private fun execute(
@@ -93,8 +95,8 @@ internal class Engine(
     }
 
     private fun publish(projection: HexagonGrid<WorldTileProjection>, events: List<Event>) {
-        for ((civilizationId, fog) in perspectives) {
-            val snapshot = fog.observe(state, projection, events)
+        for ((civilizationId, perspective) in perspectives) {
+            val snapshot = perspective.observe(state, projection, events)
             feeds[civilizationId]?.publish(snapshot)
         }
     }

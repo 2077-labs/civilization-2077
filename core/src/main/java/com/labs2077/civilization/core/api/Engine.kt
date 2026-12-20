@@ -15,5 +15,8 @@ interface Engine {
     val state2: GameState
 
     fun subscribe(playerId: PlayerId): Pair<CivilizationId, Flow<Snapshot>>
-    fun dispatch(civilizationId: CivilizationId, command: Command): Result<Unit, Error>
+
+    // TODO: Wynikiem powinno być Result<Unit, Error> - zdarzenia bierzemy z [Client.updates].
+    //       Po poprawieniu metody [GameScreen.performAttack] należy to zmienić.
+    fun dispatch(civilizationId: CivilizationId, command: Command): Result<List<Event>, Error>
 }

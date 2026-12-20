@@ -12,6 +12,12 @@ import com.badlogic.gdx.audio.Sound
 class GameAudio(
     private val soundOf: (SfxId) -> Sound
 ) {
+    companion object {
+        const val DEFAULT_COMBAT_SOUND_VOLUME = 0.85f
+        const val DEFAULT_UI_SOUND_VOLUME = 0.8f
+        const val DEFAULT_UI_CLICK_VOLUME = 0.6f
+    }
+
     private val sounds = mapOf(
         AudioCue.UI_CLICK to listOf(SfxId.UI_CLICK),
         AudioCue.TURN_END to listOf(SfxId.TURN_END),
@@ -35,18 +41,19 @@ class GameAudio(
 
     private val loops = LoopPlayer(soundOf)
 
-    init {
-        val unmapped = AudioCue.ALL
-            .filter { it !in sounds.keys }
-        require(unmapped.isEmpty()) { "GameAudio: brak zmapowanych dźwięków dla: $unmapped" }
-    }
-
     /** Głośność główna (np. z ustawień gracza), mnożona z głośnością każdej pętli. */
-    var volume: Float = 1f
+    var volume: Float = 0.5f
         set(value) {
             field = value.coerceIn(0f, 1f)
             loops.masterVolume = field
         }
+
+    init {
+        val unmapped = AudioCue.ALL
+            .filter { it !in sounds.keys }
+        loops.masterVolume = volume
+        require(unmapped.isEmpty()) { "GameAudio: brak zmapowanych dźwięków dla: $unmapped" }
+    }
 
     /** Uruchamia dźwięk jednorazowy. */
     fun play(cue: AudioCue, volume: Float = 1f) {

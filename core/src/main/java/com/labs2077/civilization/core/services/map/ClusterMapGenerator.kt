@@ -1,5 +1,6 @@
-package com.labs2077.civilization.core.map_generation
+package com.labs2077.civilization.core.services.map
 
+import com.labs2077.civilization.core.models.Hexagon
 import com.labs2077.civilization.core.models.HexagonGrid
 import com.labs2077.civilization.core.models.Terrain
 import com.labs2077.civilization.core.models.TerrainDefinition
@@ -36,7 +37,7 @@ class ClusterMapGenerator : MapGenerator {
     override fun generate(
         config: MapGenerationConfig,
         terrains: TerrainRuleset,
-    ): TerrainMap {
+    ): GeneratedMap {
         val rng = Random(config.seed)
         // Najpierw dla każdego terenu losujemy kilka punktów centralnych, wokół których będą się
         // tworzyć skupiska danego terenu.
@@ -55,9 +56,22 @@ class ClusterMapGenerator : MapGenerator {
                 centers.minBy { (_, c) -> c.distanceTo(pos) + rng.nextFloat() * DISTANCE_NOISE_AMPLITUDE }.first
             Terrain(definition = definition, position = pos)
         }
-        return TerrainMap(
-            HexagonGrid(config.width, config.height, tiles)
+        return GeneratedMap(
+            map = TerrainMap(
+                HexagonGrid(config.width, config.height, tiles)
+            ),
+            startPositions = generateSampleStartPositions(config, terrains)
         )
+    }
+
+    private fun generateSampleStartPositions(
+        config: MapGenerationConfig,
+        terrains: TerrainRuleset
+    ): List<Hexagon> {
+        val rng = Random(config.seed)
+        return List(config.playerCount) {
+            HexagonGrid.coordinate(rng.nextInt(config.width), rng.nextInt(config.height))
+        }
     }
 
     /**

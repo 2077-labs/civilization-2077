@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.scenes.scene2d.ui.Button
 import com.badlogic.gdx.scenes.scene2d.ui.Label
+import com.badlogic.gdx.scenes.scene2d.ui.ProgressBar
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane
 import com.badlogic.gdx.scenes.scene2d.ui.Skin
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
@@ -31,6 +32,10 @@ object UiSkinFactory {
     private val DISABLED = Color(0.25f, 0.27f, 0.31f, 1f)
     private val DISABLED_TEXT = Color(0.60f, 0.62f, 0.66f, 1f)
 
+    private val DANGER = Color(0.58f, 0.16f, 0.18f, 1f)
+    private val DANGER_DOWN = Color(0.45f, 0.11f, 0.13f, 1f)
+    private val DANGER_OVER = Color(0.70f, 0.22f, 0.24f, 1f)
+
     /** Tworzy Skin zbudowany w kodzie, z podaną czcionką. */
     fun create(font: BitmapFont): Skin {
         val skin = Skin()
@@ -42,6 +47,20 @@ object UiSkinFactory {
         skin.add("white", TextureRegionDrawable(TextureRegion(pixel)), Drawable::class.java)
 
         skin.add("default", Label.LabelStyle(font, Color.WHITE))
+        skin.add(
+            "health",
+            ProgressBar.ProgressBarStyle()
+                .apply {
+                    background = skin.newDrawable(
+                        "white",
+                        Color(0.18f, 0.18f, 0.18f, 1f)
+                    )
+                    knobBefore = skin.newDrawable(
+                        "white",
+                        Color(0.2f, 0.75f, 0.25f, 1f)
+                    )
+                }
+        )
 
         skin.add(
             "default",
@@ -74,7 +93,35 @@ object UiSkinFactory {
             )
         )
 
+        registerHudActionStyle(
+            skin,
+            "hud-action-default",
+            SECONDARY,
+            SECONDARY_OVER,
+            SECONDARY_DOWN
+        )
+        registerHudActionStyle(skin, "hud-action-primary", PRIMARY, PRIMARY_OVER, PRIMARY_DOWN)
+        registerHudActionStyle(skin, "hud-action-danger", DANGER, DANGER_OVER, DANGER_DOWN)
+
         return skin
+    }
+
+    /** Rejestruje płaski styl (`Button.ButtonStyle`) dla kafelka akcji na dolnym pasku HUD. */
+    private fun registerHudActionStyle(
+        skin: Skin,
+        name: String,
+        upColor: Color,
+        overColor: Color,
+        downColor: Color,
+    ) {
+        val style = Button.ButtonStyle()
+            .apply {
+                up = skin.newDrawable("white", upColor)
+                over = skin.newDrawable("white", overColor)
+                down = skin.newDrawable("white", downColor)
+                disabled = skin.newDrawable("white", DISABLED)
+            }
+        skin.add(name, style, Button.ButtonStyle::class.java)
     }
 
     private fun buttonStyle(

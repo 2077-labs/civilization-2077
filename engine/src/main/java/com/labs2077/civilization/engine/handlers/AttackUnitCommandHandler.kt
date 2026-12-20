@@ -134,7 +134,7 @@ internal class AttackUnitCommandHandler(
         }
 
         // Cel musi być widoczny i odkryty.
-        if (target.position !in attacker.visibleArea) {
+        if (target.position !in attacker.civilization.getVisibleArea()) {
             return AttackUnitTargetNotVisibleError(attacker.id, target.id)
         }
 

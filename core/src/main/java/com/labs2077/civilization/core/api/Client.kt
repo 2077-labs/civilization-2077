@@ -17,5 +17,7 @@ interface Client {
     val state: StateView
     val updates: SharedFlow<Snapshot>
 
-    fun dispatch(command: Command): Result<Unit, Error>
+    // TODO: Wynikiem powinno być Result<Unit, Error> - zdarzenia bierzemy z [Client.updates].
+    //       Po poprawieniu metody [GameScreen.performAttack] należy to zmienić.
+    fun dispatch(command: Command): Result<List<Event>, Error>
 }

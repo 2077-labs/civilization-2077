@@ -3,6 +3,7 @@ package com.labs2077.civilization.client.local
 import com.labs2077.civilization.core.api.Client
 import com.labs2077.civilization.core.api.Command
 import com.labs2077.civilization.core.api.Engine
+import com.labs2077.civilization.core.api.Event
 import com.labs2077.civilization.core.common.Result
 import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.Error
@@ -45,7 +46,7 @@ class LocalClient(
         }
     }
 
-    override fun dispatch(command: Command): Result<Unit, Error> {
+    override fun dispatch(command: Command): Result<List<Event>, Error> {
         return engine.dispatch(_civilizationId, command)
     }
 }
