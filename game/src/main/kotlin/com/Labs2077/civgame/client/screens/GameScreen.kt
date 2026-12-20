@@ -32,7 +32,8 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
-import com.labs2077.civilization.client.Client
+import com.labs2077.civilization.client.local.LocalClient
+import com.labs2077.civilization.core.api.Client
 import com.labs2077.civilization.core.api.commands.AttackUnitCommand
 import com.labs2077.civilization.core.api.commands.FoundCityCommand
 import com.labs2077.civilization.core.api.commands.MoveUnitCommand
@@ -51,6 +52,10 @@ import com.labs2077.civilization.core.services.map.MapGenerationConfig
 import com.labs2077.civilization.core.services.map.MapGenerator
 import com.labs2077.civilization.engine.Rules
 import com.labs2077.civilization.engine.createEngine
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Ekran rozgrywki wyświetlający siatkę heksagonalną z losowymi skupiskami terenów,
@@ -88,8 +93,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             game.assets.unitAnimationDuration(civId, unitTypeId, UnitAnimation.ATTACK.id)
         },
         audioListener = GameCombatAudio(
-            audio = game.gameAudio,
-            assets = game.assets
+            audio = game.gameAudio, assets = game.assets
         ),
         onSequenceFinished = { refreshHud() },
     )
@@ -98,22 +102,17 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
     private val mapGenerator: MapGenerator = EntropyMapGenerator()
     private val generatedMap = mapGenerator.generate(
         config = MapGenerationConfig(
-            MAP_WIDTH,
-            MAP_HEIGHT,
-            MAP_SEED,
-            playerCount = initialCivilizations.size
-        ),
-        terrains = game.terrainRuleset
+            MAP_WIDTH, MAP_HEIGHT, MAP_SEED, playerCount = initialCivilizations.size
+        ), terrains = game.terrainRuleset
     )
     private val worldMap: TerrainMap = generatedMap.map
     private val worldTiles = worldMap.tiles.toList()
     private var activeCityWindow: CityWindow? = null
 
     /** Lista wszystkich przechodnich współrzędnych mapy (używana do rozmieszczania miast). */
-    private val passableList: List<Hexagon> =
-        worldTiles.filter { it.definition.passable }
-            .map { it.position }
-            .also { check(it.isNotEmpty()) { "Demo mapa nie ma żadnego przechodniego kafelka" } }
+    private val passableList: List<Hexagon> = worldTiles.filter { it.definition.passable }
+        .map { it.position }
+        .also { check(it.isNotEmpty()) { "Demo mapa nie ma żadnego przechodniego kafelka" } }
 
     // Jednostka aktualnie zaznaczona przez gracza.
     private var selectedUnit: Unit? = null
@@ -164,18 +163,27 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
     }
 
     private val gameState = GameState(
-        map = worldMap,
-        players = civilizations.map { it.player },
-        civilizations = civilizations
+        map = worldMap, players = civilizations.map { it.player }, civilizations = civilizations
     )
 
     private val engine = createEngine(rules, gameState)
 
-    private val clients = civilizations.map { civilization ->
-        Client(
-            player = civilization.player,
-            engine = engine
-        )
+    private val clients: List<LocalClient>
+
+    init {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+        clients = civilizations.map { civilization ->
+            LocalClient(playerId = civilization.player.id, engine, scope)
+        }
+
+        clients.forEach { client ->
+            scope.launch {
+                client.updates.collect { snapshot ->
+                    println("client for ${client.playerId}:\t $snapshot")
+                }
+            }
+        }
     }
 
     // TODO: docelowo ziarno pochodzi z ustawień nowej gry lub wczytanego zapisu
@@ -210,30 +218,24 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         val combatDefinition = game.unitRuleset.definitions[UnitDefinitionId("soldier")]
             ?: game.unitRuleset.definitions.values.firstOrNull { UnitAbility.ATTACK in it.abilities }
             ?: error("Brak jednostki bojowej w rulesecie jednostek")
-        val settlerDefinition = game.unitRuleset.definitions.values
-            .firstOrNull { UnitAbility.FOUND_CITY in it.abilities }
+        val settlerDefinition =
+            game.unitRuleset.definitions.values.firstOrNull { UnitAbility.FOUND_CITY in it.abilities }
 
-        val cityPositions = civilizations.flatMap { it.cities }
-            .map { it.position }
-            .toSet()
+        val cityPositions = civilizations.flatMap { it.cities }.map { it.position }.toSet()
         val centerHex = worldMap.tiles.coordinateAt(MAP_WIDTH / 2, MAP_HEIGHT / 2)
-        val free = passableList
-            .filterNot { it in cityPositions }
+        val free = passableList.filterNot { it in cityPositions }
             .sortedBy { it.distanceTo(centerHex) }
             .toMutableList()
 
         fun spawnPair(health: Int = combatDefinition.health): List<Unit> {
             val first = free.first { pos ->
-                pos.neighbors()
-                    .any { it in free }
+                pos.neighbors().any { it in free }
             }
-            val second = first.neighbors()
-                .first { it in free }
+            val second = first.neighbors().first { it in free }
             free.remove(first)
             free.remove(second)
 
-            return civilizations.zip(listOf(first, second))
-                .map { (civ, pos) ->
+            return civilizations.zip(listOf(first, second)).map { (civ, pos) ->
                     Unit(
                         definition = combatDefinition,
                         civilization = civ,
@@ -244,9 +246,8 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         }
 
         val settlers = if (settlerDefinition != null) {
-            val occupiedTerritories = civilizations
-                .flatMap { it.cities }
-                .flatMapTo(mutableSetOf()) { it.territory }
+            val occupiedTerritories =
+                civilizations.flatMap { it.cities }.flatMapTo(mutableSetOf()) { it.territory }
             val validSpot = free.firstOrNull { pos ->
                 (pos.neighbors() + pos).none { it in occupiedTerritories }
             }
@@ -273,16 +274,13 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
      * Planuje rozmieszczenie dekoracji dla aktualnej mapy i zamienia plan na listę posortowaną
      * algorytmem malarza (od tyłu do przodu). Pola zajęte przez miasta są pomijane.
      */
-    private fun buildDecorations() = DecorationLayer.build(
-        plan = DecorationPlanner.planMap(
-            tiles = worldTiles,
-            ruleset = game.decorationRuleset,
-            mapSeed = mapSeed,
-            suppressed = citySprites().map { it.tile }
-                .toSet()
-        ),
-        hexSize = hexSize
-    )
+    private fun buildDecorations() =
+        DecorationLayer.build(
+            plan = DecorationPlanner.planMap(
+                tiles = worldTiles,
+                ruleset = game.decorationRuleset,
+                mapSeed = mapSeed,
+                suppressed = citySprites().map { it.tile }.toSet()), hexSize = hexSize)
 
     /** Buduje listę [CitySprite] dla wszystkich miast cywilizacji przekazywaną do [WorldRenderer.renderWorldObjects]. */
     private fun citySprites(): List<CitySprite> = civilizations.flatMap { civ ->
@@ -294,9 +292,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
      * przez silnik, które wciąż odgrywają animację trafienia lub śmierci w [combatAnimator].
      */
     private fun unitSprites(): List<UnitSprite> {
-        val liveUnits = civilizations
-            .flatMap { it.units }
-            .filter { it.isAlive }
+        val liveUnits = civilizations.flatMap { it.units }.filter { it.isAlive }
 
         val liveIds = liveUnits.mapTo(HashSet()) { it.id }
 
@@ -306,8 +302,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             val combatVisual = combatAnimator.visualFor(unit.id)
             if (combatVisual != null) {
                 combatVisual.toSprite(
-                    health = unit.health,
-                    maxHealth = unit.definition.health
+                    health = unit.health, maxHealth = unit.definition.health
                 )
             } else {
                 HexLayout.axialToWorld(unit.position, hexSize, unitWorldPosition)
@@ -325,8 +320,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
 
         // Skoro jednostki zabite w wyniku operacji w silniku od razu znikają z listy jednostek
         // danej cywilizacji, to aby wyświetlać ich animacje śmierci korzystamy z snapshotów
-        val phantomSprites = combatAnimator.phantomVisuals(liveIds)
-            .map { visual ->
+        val phantomSprites = combatAnimator.phantomVisuals(liveIds).map { visual ->
                 visual.toSprite()
             }
 
@@ -335,9 +329,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
 
     private fun initializeEndTurnAnimation() {
         endTurnAnimation = game.assets.uiAnimation(
-            id = "endturn",
-            duration = 1f,
-            mode = Animation.PlayMode.NORMAL
+            id = "endturn", duration = 1f, mode = Animation.PlayMode.NORMAL
         )
     }
 
@@ -401,21 +393,12 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             assets = game.assets
         )
 
-        root.add(topBar)
-            .left()
-            .top()
-            .pad(24f, 24f, 0f, 24f)
-            .row()
+        root.add(topBar).left().top().pad(24f, 24f, 0f, 24f).row()
 
         // Środkowa część pozostaje pusta — pod spodem renderowana jest mapa.
-        root.add()
-            .expand()
-            .fill()
-            .row()
+        root.add().expand().fill().row()
 
-        root.add(bottomBar)
-            .growX()
-            .bottom()
+        root.add(bottomBar).growX().bottom()
     }
 
     override fun update(delta: Float) {
@@ -433,8 +416,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             endTurnButton.isDisabled = false
         } else {
             endTurnDrawable.region = endTurnAnimation.getKeyFrame(
-                endTurnAnimationTime,
-                false
+                endTurnAnimationTime, false
             )
         }
     }
@@ -443,8 +425,8 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         if (width == 0 || height == 0) return
         // Dopasowujemy wysokość widoku kamery świata do proporcji okna, utrzymując stałą szerokość logiczną.
         worldCamera.viewportWidth = 40f
-        worldCamera.viewportHeight = worldCamera.viewportWidth *
-                stage.viewport.worldHeight / stage.viewport.worldWidth
+        worldCamera.viewportHeight =
+            worldCamera.viewportWidth * stage.viewport.worldHeight / stage.viewport.worldWidth
         worldCamera.update()
     }
 
@@ -458,8 +440,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         inputs.addProcessor(
             MapInputController(worldCamera) { screenX, screenY ->
                 handleMapTap(screenX, screenY)
-            }
-        )
+            })
     }
 
     /**
@@ -493,8 +474,8 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         // Sprawdzamy, czy na wskazanym heksie znajduje się jednostka lub miasto.
         val unitOnTile = civilizations.flatMap { it.units }
             .firstOrNull { it.isAlive && it.position == hexCoordinate }
-        val cityOnTile = civilizations.flatMap { it.cities }
-            .firstOrNull { it.position == hexCoordinate }
+        val cityOnTile =
+            civilizations.flatMap { it.cities }.firstOrNull { it.position == hexCoordinate }
 
         val currentSelected = selectedUnit?.takeIf { it.isAlive }
 
@@ -553,7 +534,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
      * TODO: Obsługa pozyskiwania tego klienta w oparciu o aktualną turę.
      */
     private fun clientFor(playerId: PlayerId): Client? {
-        return clients.firstOrNull { it.player.id == playerId }
+        return clients.firstOrNull { it.playerId == playerId }
     }
 
     /**
@@ -580,6 +561,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
                 bottomBar.showStatus(
                     "${attacker.definition.displayName} atakuje ${target.definition.displayName}!"
                 )
+                // FIXME: Animator powinien obserwować zmiany z clienta (client.updates), a nie wyniki wywołania komend.
                 combatAnimator.play(result.value, snapshots)
             }
 
@@ -606,8 +588,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             audio = game.gameAudio,
             client = client,
             model = CityWindowModel(
-                buildingRuleset = game.buildingRuleset,
-                unitRuleset = game.unitRuleset
+                buildingRuleset = game.buildingRuleset, unitRuleset = game.unitRuleset
             ),
             city = city,
             onStateChanged = { refreshHud() },
@@ -700,8 +681,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
 
     private fun isTileCurrentlyVisible(position: Hexagon): Boolean {
         return visibilityCivilization.units.any { unit ->
-            unit.isAlive &&
-                    unit.position.distanceTo(position) <= unit.definition.vision
+            unit.isAlive && unit.position.distanceTo(position) <= unit.definition.vision
         }
     }
 
@@ -715,14 +695,11 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
 
     private fun tileVisibility(position: Hexagon): TileVisibilityState {
         return when {
-            isTileCurrentlyVisible(position) ->
-                TileVisibilityState.VISIBLE
+            isTileCurrentlyVisible(position) -> TileVisibilityState.VISIBLE
 
-            position in exploredTiles ->
-                TileVisibilityState.EXPLORED
+            position in exploredTiles -> TileVisibilityState.EXPLORED
 
-            else ->
-                TileVisibilityState.UNEXPLORED
+            else -> TileVisibilityState.UNEXPLORED
         }
     }
 

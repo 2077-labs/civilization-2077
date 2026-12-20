@@ -37,6 +37,24 @@ class GameState(
     }
 }
 
+fun GameState.getAllCities(): List<City> = buildList {
+    civilizations.forEach { civilization ->
+        addAll(civilization.cities)
+    }
+}
+
+fun GameState.findCityById(cityId: CityId): City? {
+    return civilizations.firstNotNullOfOrNull { civilization ->
+        civilization.cities.firstOrNull { it.id == cityId }
+    }
+}
+
+fun GameState.getAllUnits(): List<Unit> = buildList {
+    civilizations.forEach { civilization ->
+        addAll(civilization.units)
+    }
+}
+
 fun GameState.findUnitById(unitId: UnitId): Unit? {
     return civilizations.firstNotNullOfOrNull { civilization ->
         civilization.units.firstOrNull { it.id == unitId }
@@ -49,10 +67,4 @@ fun GameState.findUnitsByPosition(position: Hexagon): List<Unit> {
         civilization.units.filterTo(result) { it.position == position }
     }
     return result
-}
-
-fun GameState.findCityById(cityId: CityId): City? {
-    return civilizations.firstNotNullOfOrNull { civilization ->
-        civilization.cities.firstOrNull { it.id == cityId }
-    }
 }

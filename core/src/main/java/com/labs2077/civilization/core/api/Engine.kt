@@ -1,16 +1,22 @@
 package com.labs2077.civilization.core.api
 
 import com.labs2077.civilization.core.common.Result
+import com.labs2077.civilization.core.models.CivilizationId
+import com.labs2077.civilization.core.models.Error
 import com.labs2077.civilization.core.models.GameState
 import com.labs2077.civilization.core.models.PlayerId
-import kotlinx.coroutines.flow.SharedFlow
-import com.labs2077.civilization.core.api.Event as GameEvent
-import com.labs2077.civilization.core.models.Error as GameError
+import kotlinx.coroutines.flow.Flow
 
 interface Engine {
 
-    val state: GameState // TODO: To się jeszcze zmieni
-    val events: SharedFlow<GameEvent> // TODO: To się jeszcze zmieni
+    @Deprecated(
+        message = "state2 exposes game internals, which should not be accessed from the outside.",
+    )
+    val state2: GameState
 
-    fun dispatch(playerId: PlayerId, command: Command): Result<Collection<GameEvent>, GameError>
+    fun subscribe(playerId: PlayerId): Pair<CivilizationId, Flow<Snapshot>>
+
+    // TODO: Wynikiem powinno być Result<Unit, Error> - zdarzenia bierzemy z [Client.updates].
+    //       Po poprawieniu metody [GameScreen.performAttack] należy to zmienić.
+    fun dispatch(civilizationId: CivilizationId, command: Command): Result<List<Event>, Error>
 }

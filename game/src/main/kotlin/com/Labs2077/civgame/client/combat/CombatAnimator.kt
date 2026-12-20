@@ -5,10 +5,10 @@ import com.Labs2077.civgame.client.rendering.UnitSprite
 import com.Labs2077.civgame.client.units.UnitAnimation
 import com.badlogic.gdx.math.Vector2
 import com.labs2077.civilization.core.api.Event
-import com.labs2077.civilization.core.api.events.UnitAttackedEvent
-import com.labs2077.civilization.core.api.events.UnitCounterAttackedEvent
-import com.labs2077.civilization.core.api.events.UnitDamagedEvent
-import com.labs2077.civilization.core.api.events.UnitDestroyedEvent
+import com.labs2077.civilization.core.api.events.attack.UnitAttackedEvent
+import com.labs2077.civilization.core.api.events.attack.UnitCounterAttackedEvent
+import com.labs2077.civilization.core.api.events.attack.UnitDamagedEvent
+import com.labs2077.civilization.core.api.events.attack.UnitDestroyedEvent
 import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.UnitDefinitionId
 import com.labs2077.civilization.core.models.UnitId
@@ -49,8 +49,7 @@ data class CombatUnitVisual(
 )
 
 fun CombatUnitVisual.toSprite(
-    health: Int? = null,
-    maxHealth: Int? = null
+    health: Int? = null, maxHealth: Int? = null
 ) = UnitSprite(
     civilizationId = civilizationId,
     unitTypeId = unitTypeId,
@@ -69,10 +68,7 @@ fun CombatUnitVisual.toSprite(
 
 /** Unoszący się nad jednostką komunikat o otrzymanych obrażeniach. */
 data class FloatingCombatText(
-    val text: String,
-    val worldX: Float,
-    val worldY: Float,
-    val alpha: Float
+    val text: String, val worldX: Float, val worldY: Float, val alpha: Float
 )
 
 /** Zdarzenia dźwiękowe zsynchronizowane z fazami animacji walki. */
@@ -189,15 +185,15 @@ class CombatAnimator(
                 is UnitAttackedEvent -> {
                     // W przypadku zdarzenia wykonania ataku zawsze spodziewamy się, że w kolejnym
                     // zdarzeniu będzie opisany efekt ataku (a przynajmniej tak zaprojektowałem handler).
-                    val dmg = (list.getOrNull(i + 1) as? UnitDamagedEvent)
-                        ?.takeIf { it.unitId == event.targetId }
+                    val dmg =
+                        (list.getOrNull(i + 1) as? UnitDamagedEvent)?.takeIf { it.unitId == event.targetedUnitId }
                     if (dmg != null) i++
                     steps.addLast(
                         Step.Strike(
-                            attackerId = event.unitId,
-                            targetId = event.targetId,
+                            attackerId = event.attackingUnitId,
+                            targetId = event.targetedUnitId,
                             damageEvent = dmg,
-                            duration = resolveAttackDuration(event.unitId),
+                            duration = resolveAttackDuration(event.attackingUnitId),
                         )
                     )
                 }
@@ -206,15 +202,15 @@ class CombatAnimator(
                     // Krótki odstęp przed kontratakiem, żeby wyraźnie oddzielić oba ciosy.
                     steps.addLast(Step.Pause(COUNTER_ATTACK_DELAY))
                     // Pozyskiwanie obrażeń kontrataku w tym samym stylu co przy ataku.
-                    val dmg = (list.getOrNull(i + 1) as? UnitDamagedEvent)
-                        ?.takeIf { it.unitId == event.targetId }
+                    val dmg =
+                        (list.getOrNull(i + 1) as? UnitDamagedEvent)?.takeIf { it.unitId == event.targetedUnitId }
                     if (dmg != null) i++
                     steps.addLast(
                         Step.Strike(
-                            attackerId = event.unitId,
-                            targetId = event.targetId,
+                            attackerId = event.attackingUnitId,
+                            targetId = event.targetedUnitId,
                             damageEvent = dmg,
-                            duration = resolveAttackDuration(event.unitId),
+                            duration = resolveAttackDuration(event.attackingUnitId),
                         )
                     )
                 }
@@ -294,17 +290,14 @@ class CombatAnimator(
 
     /** Zwraca nadpisanie wizualne dla żywej jednostki uczestniczącej w walce. */
     fun visualFor(unitId: UnitId): CombatUnitVisual? =
-        tracks[unitId]?.takeUnless { it.removed }
-            ?.toVisual()
+        tracks[unitId]?.takeUnless { it.removed }?.toVisual()
 
     /**
      * Zwraca jednostki już usunięte z modelu silnika, które wciąż czekają na zakończenie
      * animacji ataku lub są w trakcie animacji śmierci.
      */
     fun phantomVisuals(liveUnitIds: Set<UnitId>): List<CombatUnitVisual> =
-        tracks.values
-            .filter { !it.removed && it.unitId !in liveUnitIds }
-            .map { it.toVisual() }
+        tracks.values.filter { !it.removed && it.unitId !in liveUnitIds }.map { it.toVisual() }
 
     /** Zwraca aktualne unoszące się komunikaty obrażeń do narysowania w przestrzeni świata. */
     fun floatingTexts(): List<FloatingCombatText> = activeTexts.map { item ->
@@ -369,7 +362,8 @@ class CombatAnimator(
 
     private fun resolveAttackDuration(unitId: UnitId): Float {
         val track = tracks[unitId] ?: return MIN_ATTACK_DURATION
-        return attackDurationOf(track.civilizationId, track.unitTypeId)
-            .coerceAtLeast(MIN_ATTACK_DURATION)
+        return attackDurationOf(track.civilizationId, track.unitTypeId).coerceAtLeast(
+            MIN_ATTACK_DURATION
+        )
     }
 }

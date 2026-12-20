@@ -15,7 +15,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener
 import com.badlogic.gdx.utils.Scaling
-import com.labs2077.civilization.client.Client
+import com.labs2077.civilization.core.api.Client
 import com.labs2077.civilization.core.api.Command
 import com.labs2077.civilization.core.api.commands.ConstructBuildingCommand
 import com.labs2077.civilization.core.api.commands.RecruitUnitCommand
@@ -178,7 +178,7 @@ class CityWindow(
     /** Odświeża pasek zasobów, przychód na turę oraz przebudowuje listę kart w aktywnej zakładce. */
     fun refresh() {
         val civ = city.civilization
-        val income = model.cityIncome(city, client.state)
+        val income = model.cityIncome(city, client.state2)
         val nextFood = city.level.levelUpRequirement?.food?.let { "/$it" } ?: " (MAX)"
 
         // Aktualizujemy stan zapasów oraz przychód generowany przez miasto.
@@ -201,7 +201,7 @@ class CityWindow(
                         .row()
                 }
 
-            Tab.UNITS -> model.unitOffers(city, civ, client.state)
+            Tab.UNITS -> model.unitOffers(city, civ, client.state2)
                 .forEach { offer ->
                     listTable.add(unitRow(offer))
                         .growX()
