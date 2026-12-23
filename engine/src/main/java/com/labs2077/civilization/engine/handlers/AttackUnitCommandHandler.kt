@@ -8,6 +8,7 @@ import com.labs2077.civilization.core.api.errors.AttackUnitCannotAttackError
 import com.labs2077.civilization.core.api.errors.AttackUnitTargetIsFriendlyError
 import com.labs2077.civilization.core.api.errors.AttackUnitTargetNotVisibleError
 import com.labs2077.civilization.core.api.errors.AttackUnitTargetOutOfRangeError
+import com.labs2077.civilization.core.api.errors.TurnOrderViolationError
 import com.labs2077.civilization.core.api.errors.UnitNotFoundError
 import com.labs2077.civilization.core.api.errors.UnitNotOwnedError
 import com.labs2077.civilization.core.api.events.attack.UnitAttackedEvent
@@ -22,6 +23,7 @@ import com.labs2077.civilization.core.models.findUnitById
 import com.labs2077.civilization.engine.Context
 import com.labs2077.civilization.engine.combat.DamageCalculator
 import com.labs2077.civilization.engine.dispatch.CommandHandler
+import com.labs2077.civilization.engine.handlers.shared.currentCivilizationId
 
 internal class AttackUnitCommandHandler(
     val context: Context,
@@ -94,7 +96,12 @@ internal class AttackUnitCommandHandler(
     }
 
     private fun validate(attacker: Unit, target: Unit): Error? {
-        // Gracz musi być w stanie kontrolować jednostkę atakującą.
+        // Cywilizacja może atakować tylko w swojej turze.
+        if (context.civilization.id != state.currentCivilizationId) {
+            return TurnOrderViolationError(state.currentCivilizationId)
+        }
+
+        // Cywilizacja musi być w stanie kontrolować jednostkę atakującą.
         if (attacker.civilization.id != context.civilization.id) {
             return UnitNotOwnedError(attacker.id)
         }

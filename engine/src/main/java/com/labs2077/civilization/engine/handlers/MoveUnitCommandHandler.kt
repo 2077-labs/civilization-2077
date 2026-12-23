@@ -7,6 +7,7 @@ import com.labs2077.civilization.core.api.errors.MoveUnitDestinationOccupiedErro
 import com.labs2077.civilization.core.api.errors.MoveUnitDestinationOutOfBoundsError
 import com.labs2077.civilization.core.api.errors.MoveUnitDestinationTooFarAwayError
 import com.labs2077.civilization.core.api.errors.NotEnoughMovementPointsError
+import com.labs2077.civilization.core.api.errors.TurnOrderViolationError
 import com.labs2077.civilization.core.api.errors.UnitNotFoundError
 import com.labs2077.civilization.core.api.errors.UnitNotOwnedError
 import com.labs2077.civilization.core.common.Result
@@ -18,6 +19,7 @@ import com.labs2077.civilization.core.models.findUnitById
 import com.labs2077.civilization.core.models.findUnitsByPosition
 import com.labs2077.civilization.engine.Context
 import com.labs2077.civilization.engine.dispatch.CommandHandler
+import com.labs2077.civilization.engine.handlers.shared.currentCivilizationId
 import com.labs2077.civilization.engine.handlers.shared.isControlledBy
 
 internal class MoveUnitCommandHandler(val context: Context, val state: GameState) :
@@ -41,6 +43,11 @@ internal class MoveUnitCommandHandler(val context: Context, val state: GameState
     }
 
     private fun validate(unit: Unit, destination: Hexagon): Error? {
+        // Cywilizacja może wykonywać ruch jednostkami tylko w swojej turze.
+        if (context.civilization.id != state.currentCivilizationId) {
+            return TurnOrderViolationError(state.currentCivilizationId)
+        }
+
         // Cywilizacja musi kontrolować jednostkę.
         if (!unit.isControlledBy(context.civilization)) {
             return UnitNotOwnedError(unit.id)

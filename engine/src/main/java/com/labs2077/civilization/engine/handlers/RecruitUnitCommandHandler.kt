@@ -4,6 +4,7 @@ import com.labs2077.civilization.core.api.Event
 import com.labs2077.civilization.core.api.commands.RecruitUnitCommand
 import com.labs2077.civilization.core.api.errors.NotEnoughCityResourcesError
 import com.labs2077.civilization.core.api.errors.NotEnoughCivilizationResourcesError
+import com.labs2077.civilization.core.api.errors.TurnOrderViolationError
 import com.labs2077.civilization.core.api.errors.UnitDefinitionNotFoundError
 import com.labs2077.civilization.core.api.errors.UnitLimitPerCivilizationReachedError
 import com.labs2077.civilization.core.api.errors.city.CityNotFoundError
@@ -21,6 +22,7 @@ import com.labs2077.civilization.core.models.findUnitsByPosition
 import com.labs2077.civilization.engine.Context
 import com.labs2077.civilization.engine.Rules
 import com.labs2077.civilization.engine.dispatch.CommandHandler
+import com.labs2077.civilization.engine.handlers.shared.currentCivilizationId
 
 internal class RecruitUnitCommandHandler(
     val rules: Rules, val context: Context, val state: GameState,
@@ -46,6 +48,11 @@ internal class RecruitUnitCommandHandler(
     }
 
     private fun validate(definition: UnitDefinition, city: City): Error? {
+        // Cywilizacja może rekrutować jednostki tylko w swojej turze.
+        if (context.civilization.id != state.currentCivilizationId) {
+            return TurnOrderViolationError(state.currentCivilizationId)
+        }
+
         // Cywilizacja musi kontrolować miasto.
         if (city.civilization.id != context.civilization.id) {
             return CityNotOwnedError(city.id, city.civilization.id)
