@@ -1,9 +1,14 @@
 package com.labs2077.civilization.core.models
 
+import com.labs2077.civilization.core.api.Event
+import com.labs2077.civilization.core.api.events.turns.TurnEndedEvent
+import com.labs2077.civilization.core.api.events.turns.TurnStartedEvent
+
 class GameState(
     map: TerrainMap,
     players: List<Player> = emptyList(),
     civilizations: List<Civilization> = emptyList(),
+    val turn: Turn = Turn(civilizations),
 ) {
     private val _map = map
     private val _players = mutableMapOf<PlayerId, Player>()
@@ -34,6 +39,33 @@ class GameState(
             "Cywilizacja już istnieje: ${civilization.id}."
         }
         _civilizations[civilization.id] = civilization
+    }
+
+    fun nextTurn() = buildList {
+        addAll(endCurrentCivilizationTurn())
+        addAll(beginCurrentCivilizationTurn())
+    }
+
+    private fun endCurrentCivilizationTurn(): List<Event> {
+        val civilization = turn.civilization
+
+        // TODO:
+
+        return listOf(
+            // ...
+            TurnEndedEvent(turn.round, civilization.id),
+        )
+    }
+
+    private fun beginCurrentCivilizationTurn(): List<Event> {
+        val civilization = turn.civilization
+
+        // TODO:
+
+        return listOf(
+            TurnStartedEvent(turn.round, civilization.id),
+            // ...
+        )
     }
 }
 

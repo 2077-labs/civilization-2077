@@ -2,11 +2,13 @@ package com.labs2077.civilization.engine.handlers
 
 import com.labs2077.civilization.core.api.Event
 import com.labs2077.civilization.core.api.commands.EndTurnCommand
+import com.labs2077.civilization.core.api.errors.TurnOrderViolationError
 import com.labs2077.civilization.core.common.Result
 import com.labs2077.civilization.core.models.Error
 import com.labs2077.civilization.core.models.GameState
 import com.labs2077.civilization.engine.Context
 import com.labs2077.civilization.engine.dispatch.CommandHandler
+import com.labs2077.civilization.engine.handlers.shared.currentCivilizationId
 
 internal class EndTurnCommandHandler(
     val context: Context, val state: GameState,
@@ -22,12 +24,13 @@ internal class EndTurnCommandHandler(
     }
 
     private fun validate(): Error? {
-        return null // TODO
+        if (context.civilization.id != state.currentCivilizationId) {
+            return TurnOrderViolationError(state.currentCivilizationId)
+        }
+        return null
     }
 
-    private fun execute() = buildList<Event> {
-        with(context) {
-            // TODO
-        }
+    private fun execute() = buildList {
+        addAll(state.nextTurn())
     }
 }
