@@ -10,6 +10,7 @@ import com.labs2077.civilization.core.api.commands.FoundCityCommand
 import com.labs2077.civilization.core.api.commands.MoveUnitCommand
 import com.labs2077.civilization.core.api.commands.RecruitUnitCommand
 import com.labs2077.civilization.core.common.Result
+import com.labs2077.civilization.core.common.getOrElse
 import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.Error
 import com.labs2077.civilization.core.models.GameState
@@ -65,16 +66,11 @@ internal class Engine(
         return civilization.id to feed.updates
     }
 
-    @Suppress("MoveVariableDeclarationIntoWhen")
     override fun dispatch(
         civilizationId: CivilizationId, command: Command,
     ): Result<List<Event>, Error> {
-        val result = execute(civilizationId, command)
-
-        val events = when (result) {
-            is Result.Error -> return result
-            is Result.Success -> result.value
-        }
+        val events = execute(civilizationId, command) //
+            .getOrElse { error -> return error }
 
         val projection = state.toProjection()
 
