@@ -32,5 +32,10 @@ internal class EndTurnCommandHandler(
 
     private fun execute() = buildList {
         addAll(state.nextTurn())
+
+        val successor = state.turn.civilization
+
+        addAll(successor.units.flatMap { unit -> unit.refresh() })
+
     }
 }

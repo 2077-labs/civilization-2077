@@ -41,31 +41,10 @@ class GameState(
         _civilizations[civilization.id] = civilization
     }
 
-    fun nextTurn() = buildList {
-        addAll(endCurrentCivilizationTurn())
-        addAll(beginCurrentCivilizationTurn())
-    }
-
-    private fun endCurrentCivilizationTurn(): List<Event> {
-        val civilization = turn.civilization
-
-        // TODO:
-
-        return listOf(
-            // ...
-            TurnEndedEvent(turn.round, civilization.id),
-        )
-    }
-
-    private fun beginCurrentCivilizationTurn(): List<Event> {
-        val civilization = turn.civilization
-
-        // TODO:
-
-        return listOf(
-            TurnStartedEvent(turn.round, civilization.id),
-            // ...
-        )
+    fun nextTurn(): List<Event> = buildList {
+        add(TurnEndedEvent(turn.round, turn.civilization.id))
+        turn.next()
+        add(TurnStartedEvent(turn.round, turn.civilization.id))
     }
 }
 
