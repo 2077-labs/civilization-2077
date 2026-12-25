@@ -11,11 +11,10 @@ private typealias WorldView = HexagonGrid<WorldTileView>
 
 data class StateView(
     val players: Map<PlayerId, PlayerView>,
-
-    // TODO: Turn.
-    // TODO: Weather.
-
     val civilizations: Map<CivilizationId, CivilizationView>,
+
+    val turn: TurnView,
+    // TODO: Weather.
 
     val world: WorldView,
 
@@ -33,6 +32,7 @@ fun GameState.toView(
     civilizations = civilizations.associate { civilization ->
         civilization.id to civilization.toView(viewer)
     },
+    turn = turn.toView(),
     world = world,
     cities = world.getAllCities().associateBy { city -> city.id },
     units = world.getAllUnits().associateBy { unit -> unit.id },

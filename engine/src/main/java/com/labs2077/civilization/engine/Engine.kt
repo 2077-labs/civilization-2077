@@ -5,18 +5,23 @@ import com.labs2077.civilization.core.api.Event
 import com.labs2077.civilization.core.api.Snapshot
 import com.labs2077.civilization.core.api.commands.AttackUnitCommand
 import com.labs2077.civilization.core.api.commands.ConstructBuildingCommand
+import com.labs2077.civilization.core.api.commands.EndTurnCommand
 import com.labs2077.civilization.core.api.commands.FoundCityCommand
 import com.labs2077.civilization.core.api.commands.MoveUnitCommand
 import com.labs2077.civilization.core.api.commands.RecruitUnitCommand
 import com.labs2077.civilization.core.common.Result
+import com.labs2077.civilization.core.common.getOrElse
 import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.Error
 import com.labs2077.civilization.core.models.GameState
 import com.labs2077.civilization.core.models.HexagonGrid
 import com.labs2077.civilization.core.models.PlayerId
 import com.labs2077.civilization.engine.dispatch.CommandHandlerFactoryRegistry
+import com.labs2077.civilization.engine.future.Systems
+import com.labs2077.civilization.engine.future.systems.turn.TurnSystem
 import com.labs2077.civilization.engine.handlers.AttackUnitCommandHandler
 import com.labs2077.civilization.engine.handlers.ConstructBuildingCommandHandler
+import com.labs2077.civilization.engine.handlers.EndTurnCommandHandler
 import com.labs2077.civilization.engine.handlers.FoundCityCommandHandler
 import com.labs2077.civilization.engine.handlers.MoveUnitCommandHandler
 import com.labs2077.civilization.engine.handlers.RecruitUnitCommandHandler
@@ -28,7 +33,6 @@ import kotlinx.coroutines.flow.Flow
 import com.labs2077.civilization.core.api.Engine as GameEngine
 
 internal class Engine(
-    private val rules: Rules,
     private val state: GameState,
     private val registry: CommandHandlerFactoryRegistry,
 ) : GameEngine {
@@ -63,16 +67,11 @@ internal class Engine(
         return civilization.id to feed.updates
     }
 
-    @Suppress("MoveVariableDeclarationIntoWhen")
     override fun dispatch(
         civilizationId: CivilizationId, command: Command,
     ): Result<List<Event>, Error> {
-        val result = execute(civilizationId, command)
-
-        val events = when (result) {
-            is Result.Error -> return result
-            is Result.Success -> result.value
-        }
+        val events = execute(civilizationId, command) //
+            .getOrElse { error -> return error }
 
         val projection = state.toProjection()
 
@@ -89,7 +88,7 @@ internal class Engine(
         }
 
         val context = createContext(civilizationId)
-        val handler = factory.create(rules, context, state)
+        val handler = factory.create(context, state)
 
         return handler.handle(command)
     }
@@ -113,14 +112,18 @@ internal class Engine(
 }
 
 fun createEngine(rules: Rules, state: GameState): GameEngine {
+    val systems = Systems(
+        turn = TurnSystem(rules, state),
+    )
     val registry = CommandHandlerFactoryRegistry().apply {
         // @formatter:off
-        add(AttackUnitCommand::class) { _, context, state -> AttackUnitCommandHandler(context, state) }
-        add(MoveUnitCommand::class) { _, context, state -> MoveUnitCommandHandler(context, state) }
-        add(RecruitUnitCommand::class, ::RecruitUnitCommandHandler)
-        add(ConstructBuildingCommand::class, ::ConstructBuildingCommandHandler)
-        add(FoundCityCommand::class, ::FoundCityCommandHandler)
+        add(AttackUnitCommand::class, ::AttackUnitCommandHandler)
+        add(ConstructBuildingCommand::class ) { context, state -> ConstructBuildingCommandHandler(rules, context, state) }
+        add(EndTurnCommand::class) { context, state -> EndTurnCommandHandler(systems, context, state) }
+        add(FoundCityCommand::class ) { context, state -> FoundCityCommandHandler(rules, context, state) }
+        add(MoveUnitCommand::class, ::MoveUnitCommandHandler)
+        add(RecruitUnitCommand::class ) { context, state -> RecruitUnitCommandHandler(rules, context, state) }
         // @formatter:on
     }
-    return Engine(rules, state, registry)
+    return Engine(state, registry)
 }

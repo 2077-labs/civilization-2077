@@ -6,6 +6,7 @@ import com.labs2077.civilization.core.api.errors.BuildingAlreadyPresentError
 import com.labs2077.civilization.core.api.errors.BuildingDefinitionNotFoundError
 import com.labs2077.civilization.core.api.errors.NotEnoughCityResourcesError
 import com.labs2077.civilization.core.api.errors.NotEnoughCivilizationResourcesError
+import com.labs2077.civilization.core.api.errors.TurnOrderViolationError
 import com.labs2077.civilization.core.api.errors.city.CityNotFoundError
 import com.labs2077.civilization.core.api.errors.city.CityNotOwnedError
 import com.labs2077.civilization.core.api.errors.city.RequiredBuildingsNotPresentError
@@ -19,6 +20,7 @@ import com.labs2077.civilization.core.models.findCityById
 import com.labs2077.civilization.engine.Context
 import com.labs2077.civilization.engine.Rules
 import com.labs2077.civilization.engine.dispatch.CommandHandler
+import com.labs2077.civilization.engine.handlers.shared.currentCivilizationId
 
 internal class ConstructBuildingCommandHandler(
     val rules: Rules, val context: Context, val state: GameState,
@@ -44,6 +46,11 @@ internal class ConstructBuildingCommandHandler(
     }
 
     private fun validate(definition: BuildingDefinition, city: City): Error? {
+        // Cywilizacja może budować tylko w swojej turze.
+        if (context.civilization.id != state.currentCivilizationId) {
+            return TurnOrderViolationError(state.currentCivilizationId)
+        }
+
         // Cywilizacja musi kontrolować miasto.
         if (city.civilization.id != context.civilization.id) {
             return CityNotOwnedError(city.id, city.civilization.id)

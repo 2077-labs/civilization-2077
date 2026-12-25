@@ -3,6 +3,7 @@ package com.labs2077.civilization.engine.handlers
 import com.labs2077.civilization.core.api.Event
 import com.labs2077.civilization.core.api.commands.FoundCityCommand
 import com.labs2077.civilization.core.api.errors.OutOfBoundsError
+import com.labs2077.civilization.core.api.errors.TurnOrderViolationError
 import com.labs2077.civilization.core.api.errors.UnitMissingAbilityError
 import com.labs2077.civilization.core.api.errors.UnitNotFoundError
 import com.labs2077.civilization.core.api.errors.UnitNotOwnedError
@@ -18,6 +19,7 @@ import com.labs2077.civilization.core.models.findUnitById
 import com.labs2077.civilization.engine.Context
 import com.labs2077.civilization.engine.Rules
 import com.labs2077.civilization.engine.dispatch.CommandHandler
+import com.labs2077.civilization.engine.handlers.shared.currentCivilizationId
 import com.labs2077.civilization.engine.handlers.shared.isControlledBy
 
 internal class FoundCityCommandHandler(
@@ -42,6 +44,11 @@ internal class FoundCityCommandHandler(
     }
 
     private fun validate(unit: Unit, city: City): Error? {
+        // Cywilizacja może zakładać miasta tylko w swojej turze.
+        if (context.civilization.id != state.currentCivilizationId) {
+            return TurnOrderViolationError(state.currentCivilizationId)
+        }
+
         // Cywilizacja musi kontrolować jednostkę.
         if (!unit.isControlledBy(context.civilization)) {
             return UnitNotOwnedError(unit.id)

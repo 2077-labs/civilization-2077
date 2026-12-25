@@ -12,8 +12,8 @@ class CityLevelRuleset(definitions: List<CityLevelDefinition>) :
         ensureValidProgression()
     }
 
-    fun findNextLevel(definition: CityLevelDefinition): CityLevelDefinition? {
-        return levels.find { it.level == definition.level + 1 }
+    fun findNextLevel(current: CityLevelDefinition): CityLevelDefinition? {
+        return levels.find { it.level == current.level + 1 }
     }
 
     private fun ensureValidProgression() {

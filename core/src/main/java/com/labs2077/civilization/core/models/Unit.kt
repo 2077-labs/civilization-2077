@@ -4,6 +4,7 @@ import com.labs2077.civilization.core.api.Event
 import com.labs2077.civilization.core.api.events.UnitHealthUpdatedEvent
 import com.labs2077.civilization.core.api.events.UnitMovedEvent
 import com.labs2077.civilization.core.api.events.UnitMovementUpdatedEvent
+import com.labs2077.civilization.core.api.events.UnitRefreshedEvent
 import com.labs2077.civilization.core.api.events.attack.UnitDamagedEvent
 import com.labs2077.civilization.core.polyfill.derived
 import kotlin.properties.Delegates
@@ -113,5 +114,26 @@ class Unit(
         return listOf(
             UnitMovementUpdatedEvent(id, movement, civilization.id)
         )
+    }
+
+    private fun refreshMovementPoints(): Event {
+        movement = definition.movement
+
+        return UnitMovementUpdatedEvent(id, movement, civilization.id)
+    }
+
+    private fun resetTurnFlags() {
+        hasMovedThisTurn = false
+        hasAttackedThisTurn = false
+    }
+
+    /**
+     * Przygotowuje jednostkę do kolejnej tury.
+     */
+    fun refresh() = buildList {
+        add(refreshMovementPoints())
+        resetTurnFlags()
+
+        add(UnitRefreshedEvent(id, civilization.id))
     }
 }
