@@ -5,6 +5,7 @@ import com.labs2077.civilization.core.api.Event
 import com.labs2077.civilization.core.api.Snapshot
 import com.labs2077.civilization.core.api.commands.AttackUnitCommand
 import com.labs2077.civilization.core.api.commands.ConstructBuildingCommand
+import com.labs2077.civilization.core.api.commands.DisbandUnitCommand
 import com.labs2077.civilization.core.api.commands.EndTurnCommand
 import com.labs2077.civilization.core.api.commands.FoundCityCommand
 import com.labs2077.civilization.core.api.commands.MoveUnitCommand
@@ -21,6 +22,7 @@ import com.labs2077.civilization.engine.future.Systems
 import com.labs2077.civilization.engine.future.systems.turn.TurnSystem
 import com.labs2077.civilization.engine.handlers.AttackUnitCommandHandler
 import com.labs2077.civilization.engine.handlers.ConstructBuildingCommandHandler
+import com.labs2077.civilization.engine.handlers.DisbandUnitCommandHandler
 import com.labs2077.civilization.engine.handlers.EndTurnCommandHandler
 import com.labs2077.civilization.engine.handlers.FoundCityCommandHandler
 import com.labs2077.civilization.engine.handlers.MoveUnitCommandHandler
@@ -119,6 +121,7 @@ fun createEngine(rules: Rules, state: GameState): GameEngine {
         // @formatter:off
         add(AttackUnitCommand::class, ::AttackUnitCommandHandler)
         add(ConstructBuildingCommand::class ) { context, state -> ConstructBuildingCommandHandler(rules, context, state) }
+        add(DisbandUnitCommand::class) { context, state -> DisbandUnitCommandHandler(context, state) }
         add(EndTurnCommand::class) { context, state -> EndTurnCommandHandler(systems, context, state) }
         add(FoundCityCommand::class ) { context, state -> FoundCityCommandHandler(rules, context, state) }
         add(MoveUnitCommand::class, ::MoveUnitCommandHandler)
