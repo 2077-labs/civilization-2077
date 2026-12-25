@@ -116,22 +116,23 @@ class Unit(
         )
     }
 
-    private fun refreshMovementPoints(): List<Event> {
+    private fun refreshMovementPoints(): Event {
         movement = definition.movement
 
-        return listOf(
-            UnitMovementUpdatedEvent(id, movement, civilization.id),
-        )
+        return UnitMovementUpdatedEvent(id, movement, civilization.id)
+    }
+
+    private fun resetTurnFlags() {
+        hasMovedThisTurn = false
+        hasAttackedThisTurn = false
     }
 
     /**
      * Przygotowuje jednostkę do kolejnej tury.
      */
     fun refresh() = buildList {
-        addAll(refreshMovementPoints())
-
-        hasMovedThisTurn = false
-        hasAttackedThisTurn = false
+        add(refreshMovementPoints())
+        resetTurnFlags()
 
         add(UnitRefreshedEvent(id, civilization.id))
     }
