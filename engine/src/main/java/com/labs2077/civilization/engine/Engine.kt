@@ -119,7 +119,7 @@ fun createEngine(rules: Rules, state: GameState): GameEngine {
         // @formatter:off
         add(AttackUnitCommand::class, ::AttackUnitCommandHandler)
         add(ConstructBuildingCommand::class ) { context, state -> ConstructBuildingCommandHandler(rules, context, state) }
-        add(EndTurnCommand::class) { context, state -> EndTurnCommandHandler(context, state) }
+        add(EndTurnCommand::class) { context, state -> EndTurnCommandHandler(systems, context, state) }
         add(FoundCityCommand::class ) { context, state -> FoundCityCommandHandler(rules, context, state) }
         add(MoveUnitCommand::class, ::MoveUnitCommandHandler)
         add(RecruitUnitCommand::class ) { context, state -> RecruitUnitCommandHandler(rules, context, state) }
