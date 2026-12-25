@@ -17,6 +17,8 @@ import com.labs2077.civilization.core.models.GameState
 import com.labs2077.civilization.core.models.HexagonGrid
 import com.labs2077.civilization.core.models.PlayerId
 import com.labs2077.civilization.engine.dispatch.CommandHandlerFactoryRegistry
+import com.labs2077.civilization.engine.future.Systems
+import com.labs2077.civilization.engine.future.systems.turn.TurnSystem
 import com.labs2077.civilization.engine.handlers.AttackUnitCommandHandler
 import com.labs2077.civilization.engine.handlers.ConstructBuildingCommandHandler
 import com.labs2077.civilization.engine.handlers.EndTurnCommandHandler
@@ -110,6 +112,9 @@ internal class Engine(
 }
 
 fun createEngine(rules: Rules, state: GameState): GameEngine {
+    val systems = Systems(
+        turn = TurnSystem(rules, state),
+    )
     val registry = CommandHandlerFactoryRegistry().apply {
         // @formatter:off
         add(AttackUnitCommand::class, ::AttackUnitCommandHandler)
