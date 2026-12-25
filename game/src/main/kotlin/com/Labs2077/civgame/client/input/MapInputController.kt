@@ -7,6 +7,7 @@ import kotlin.math.sqrt
 
 class MapInputController(
     private val camera: GameCamera,
+    private val onHover: (screenX: Int, screenY: Int) -> Unit = { _, _ -> },
     private val onTap: (screenX: Int, screenY: Int) -> Unit = { _, _ -> }
 ) : InputAdapter() {
 
@@ -38,6 +39,10 @@ class MapInputController(
     // Minimalne przesunięcie palca uznawane za przeciągnięcie zamiast tapnięcia.
     private val tapThresholdPixels = 12f
 
+    override fun mouseMoved(screenX: Int, screenY: Int): Boolean {
+        onHover(screenX, screenY)
+        return false
+    }
     /**
      * Oblicza aktualną odległość między dwoma punktami dotyku.
      *

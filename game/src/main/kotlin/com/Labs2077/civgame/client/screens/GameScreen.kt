@@ -51,6 +51,9 @@ import com.labs2077.civilization.core.services.map.MapGenerationConfig
 import com.labs2077.civilization.core.services.map.MapGenerator
 import com.labs2077.civilization.engine.Rules
 import com.labs2077.civilization.engine.createEngine
+import com.labs2077.civilization.core.models.HexagonGrid
+import com.labs2077.civilization.core.services.navigation.ProjectedTile
+import com.labs2077.civilization.core.services.navigation.findMovementRange
 
 /**
  * Ekran rozgrywki wyświetlający siatkę heksagonalną z losowymi skupiskami terenów,
@@ -117,7 +120,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
 
     // Jednostka aktualnie zaznaczona przez gracza.
     private var selectedUnit: Unit? = null
-
+    private var hoveredHex: Hexagon? = null
     // Reprezentuje dolny pasek HUD z informacjami o zaznaczonej jednostce i jej akcjach.
     private val bottomBarModel = BottomBarModel()
     private lateinit var bottomBar: BottomHudBar
@@ -454,9 +457,31 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
     }
 
     override fun configureInputProcessors() {
-        // Stage jest rejestrowany w UiScreen jako pierwszy, więc UI przechwytuje kliknięcia przed gestami mapy.
         inputs.addProcessor(
-            MapInputController(worldCamera) { screenX, screenY ->
+            MapInputController(
+                camera = worldCamera,
+                onHover = { screenX, screenY ->
+                    val screenPosition = Vector3(
+                        screenX.toFloat(),
+                        screenY.toFloat(),
+                        0f
+                    )
+
+                    val worldPosition = worldCamera.unproject(
+                        screenPosition,
+                        stage.viewport.screenX.toFloat(),
+                        stage.viewport.screenY.toFloat(),
+                        stage.viewport.screenWidth.toFloat(),
+                        stage.viewport.screenHeight.toFloat()
+                    )
+
+                    hoveredHex = worldRenderer.worldToAxial(
+                        worldPosition.x,
+                        worldPosition.y,
+                        hexSize
+                    )
+                }
+            ) { screenX, screenY ->
                 handleMapTap(screenX, screenY)
             }
         )
@@ -726,6 +751,39 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         }
     }
 
+    /**
+     * Zwraca wszystkie pola dostępne dla zaznaczonej jednostki.
+     */
+    private fun movementDestinations(): Set<Hexagon> {
+        val unit = selectedUnit ?: return emptySet()
+
+        if (!unit.isAlive || unit.civilization != visibilityCivilization) {
+            return emptySet()
+        }
+
+        val aliveUnits = civilizations
+            .flatMap { it.units }
+            .filter { it.isAlive }
+
+        val projectedMap = HexagonGrid.create(
+            width = worldMap.tiles.width,
+            height = worldMap.tiles.height
+        ) { position ->
+            ProjectedTile(
+                position = position,
+                terrain = worldMap.tiles[position],
+                units = aliveUnits.filter { it.position == position }
+            )
+        }
+
+        return projectedMap.findMovementRange(
+            origin = unit.position,
+            max = unit.movement
+        ).filterTo(mutableSetOf()) { position ->
+            position != unit.position &&
+                    tileVisibility(position) == TileVisibilityState.VISIBLE
+        }
+    }
     override fun drawBackground(delta: Float) {
         // Aktualizujemy pamięć odkrytych kafelków.
         updateExploredTiles()
@@ -736,6 +794,13 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             camera = worldCamera,
             hexSize = hexSize,
             visibilityOf = ::tileVisibility
+        )
+
+        worldRenderer.renderMovementHighlights(
+            destinations = movementDestinations(),
+            hoveredHex = hoveredHex,
+            camera = worldCamera,
+            hexSize = hexSize
         )
 
         // Rysujemy miasta, dekoracje i jednostki.
