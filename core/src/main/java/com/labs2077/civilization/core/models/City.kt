@@ -2,6 +2,7 @@ package com.labs2077.civilization.core.models
 
 import com.labs2077.civilization.core.api.Event
 import com.labs2077.civilization.core.api.events.BuildingConstructedEvent
+import com.labs2077.civilization.core.api.events.CityLevelUpEvent
 import com.labs2077.civilization.core.api.events.CityResourcesChangedEvent
 import com.labs2077.civilization.core.polyfill.derived
 import kotlin.properties.Delegates
@@ -21,7 +22,7 @@ class City(
     resources: CityResources = CityResources(),
     territory: Set<Hexagon> = emptySet(),
     buildings: List<Building> = emptyList(),
-    var automaticallyClaimTiles: Boolean = true,
+    private var totalResources: CityResources = resources,
 ) {
     companion object {
         const val DEFAULT_NAME = "Miasto"
@@ -101,7 +102,7 @@ class City(
 
     /** Sprawdza, czy możliwy jest awans na kolejny poziom miasta na postawie zgromadzonej żywności. */
     fun canLevelUp(): Boolean {
-        return (level.levelUpRequirement ?: return false) < resources
+        return (level.levelUpRequirement ?: return false) < totalResources
     }
 
     /** Pobiera typy budynków w mieście. */
@@ -146,6 +147,26 @@ class City(
         )
     }
 
+    fun grantResources(amount: CityResources): Event {
+        require(!amount.isNegative()) {
+            "Ilość zasobów cywilizacji do odjęcia nie może być ujemna: $amount."
+        }
+
+        resources += amount
+        totalResources += amount
+
+        return CityResourcesChangedEvent(id, resources, civilization.id)
+    }
+
+    fun levelUp(next: CityLevelDefinition): Event {
+        require(canLevelUp()) {
+            "Miasto nie posiada wystarczającej ilości zasobów, aby awansować na kolejny poziom: ${level.levelUpRequirement} (obecnie=$totalResources)."
+        }
+        level = next
+
+        return CityLevelUpEvent(id, level, civilization.id)
+    }
+
     /** Dodaje do miasta budynek. */
     private fun addBuilding(building: Building) {
         require(building.city.id == this.id) {
@@ -178,8 +199,7 @@ class City(
         val buildingTypes = getBuildingTypes()
         val tilesProduction = territory
             // Z centralnego pola miasta nie pobiera się produkcji, ponieważ jest ona już uwzględniona w produkcji miasta.
-            .filter { it != position }
-            .fold(Resources()) { acc, hex ->
+            .filter { it != position }.fold(Resources()) { acc, hex ->
                 acc + map.tiles[hex].definition.production.calculateProduction(buildingTypes)
             }
         return level.centerProduction + tilesProduction
