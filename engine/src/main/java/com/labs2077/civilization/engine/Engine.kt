@@ -31,7 +31,6 @@ import kotlinx.coroutines.flow.Flow
 import com.labs2077.civilization.core.api.Engine as GameEngine
 
 internal class Engine(
-    private val rules: Rules,
     private val state: GameState,
     private val registry: CommandHandlerFactoryRegistry,
 ) : GameEngine {
@@ -87,7 +86,7 @@ internal class Engine(
         }
 
         val context = createContext(civilizationId)
-        val handler = factory.create(rules, context, state)
+        val handler = factory.create(context, state)
 
         return handler.handle(command)
     }
@@ -113,13 +112,13 @@ internal class Engine(
 fun createEngine(rules: Rules, state: GameState): GameEngine {
     val registry = CommandHandlerFactoryRegistry().apply {
         // @formatter:off
-        add(AttackUnitCommand::class) { _, context, state -> AttackUnitCommandHandler(context, state) }
-        add(ConstructBuildingCommand::class, ::ConstructBuildingCommandHandler)
-        add(EndTurnCommand::class) { _, context, state -> EndTurnCommandHandler(context, state) }
-        add(FoundCityCommand::class, ::FoundCityCommandHandler)
-        add(MoveUnitCommand::class) { _, context, state -> MoveUnitCommandHandler(context, state) }
-        add(RecruitUnitCommand::class, ::RecruitUnitCommandHandler)
+        add(AttackUnitCommand::class, ::AttackUnitCommandHandler)
+        add(ConstructBuildingCommand::class ) { context, state -> ConstructBuildingCommandHandler(rules, context, state) }
+        add(EndTurnCommand::class) { context, state -> EndTurnCommandHandler(context, state) }
+        add(FoundCityCommand::class ) { context, state -> FoundCityCommandHandler(rules, context, state) }
+        add(MoveUnitCommand::class, ::MoveUnitCommandHandler)
+        add(RecruitUnitCommand::class ) { context, state -> RecruitUnitCommandHandler(rules, context, state) }
         // @formatter:on
     }
-    return Engine(rules, state, registry)
+    return Engine(state, registry)
 }
