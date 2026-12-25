@@ -40,12 +40,6 @@ class GameState(
         }
         _civilizations[civilization.id] = civilization
     }
-
-    fun nextTurn(): List<Event> = buildList {
-        add(TurnEndedEvent(turn.round, turn.civilization.id))
-        turn.next()
-        add(TurnStartedEvent(turn.round, turn.civilization.id))
-    }
 }
 
 fun GameState.getAllCities(): List<City> = buildList {
