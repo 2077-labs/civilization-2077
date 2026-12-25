@@ -5,6 +5,7 @@ import com.labs2077.civilization.core.api.events.CityFoundedEvent
 import com.labs2077.civilization.core.api.events.CivilizationResourcesChangedEvent
 import com.labs2077.civilization.core.api.events.LandOwnershipUpdatedEvent
 import com.labs2077.civilization.core.api.events.UnitConsumedEvent
+import com.labs2077.civilization.core.api.events.UnitDisbandedEvent
 import com.labs2077.civilization.core.api.events.UnitSpawnedEvent
 import kotlin.uuid.Uuid
 
@@ -111,6 +112,15 @@ class Civilization(
         )
     }
 
+    fun grantResources(amount: CivilizationResources): Event {
+        require(!amount.isNegative()) {
+            "Ilość zasobów cywilizacji do odjęcia nie może być ujemna: $amount."
+        }
+        resources += amount
+
+        return CivilizationResourcesChangedEvent(id, resources)
+    }
+
     fun spawnUnit(unit: Unit): List<Event> {
         add(unit)
 
@@ -135,6 +145,12 @@ class Civilization(
         return listOf(
             UnitConsumedEvent(unit.id, unit.position)
         )
+    }
+
+    fun disbandUnit(unit: Unit): Event {
+        removeUnit(unit)
+
+        return UnitDisbandedEvent(unit.id, unit.position)
     }
 
     fun getVisibleArea(): Set<Hexagon> {
