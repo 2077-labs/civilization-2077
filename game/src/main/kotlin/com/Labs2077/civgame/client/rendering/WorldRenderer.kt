@@ -18,6 +18,8 @@ import com.labs2077.civilization.core.models.Hexagon
 import com.labs2077.civilization.core.models.Terrain
 import com.labs2077.civilization.core.models.TerrainDefinitionId
 import com.labs2077.civilization.core.models.UnitDefinitionId
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 class WorldRenderer(
@@ -730,6 +732,56 @@ class WorldRenderer(
         return HexLayout.worldToAxial(worldX, worldY, hexSize)
     }
 
+    /**
+     * Rysuje obrysy pól dostępnych dla jednostki
+     * oraz dodatkowe zaznaczenie pola wskazywanego kursorem.
+     */
+    fun renderMovementHighlights(
+        destinations: Set<Hexagon>,
+        hoveredHex: Hexagon?,
+        camera: GameCamera,
+        hexSize: Float
+    ) {
+        if (destinations.isEmpty()) return
+
+        cityBadgeRenderer.projectionMatrix = camera.combined
+        cityBadgeRenderer.begin(ShapeRenderer.ShapeType.Line)
+
+        try {
+            fun drawHexOutline(position: Hexagon, radius: Float) {
+                val center = axialToWorld(position, hexSize, worldPosition)
+
+                for (i in 0 until 6) {
+                    val angle1 = Math.toRadians(90.0 - i * 60.0)
+                    val angle2 = Math.toRadians(90.0 - (i + 1) * 60.0)
+
+                    val x1 = center.x + radius * cos(angle1).toFloat()
+                    val y1 = center.y + radius * sin(angle1).toFloat()
+                    val x2 = center.x + radius * cos(angle2).toFloat()
+                    val y2 = center.y + radius * sin(angle2).toFloat()
+
+                    cityBadgeRenderer.line(x1, y1, x2, y2)
+                }
+            }
+
+            // Delikatne obrysy wszystkich pól w zasięgu.
+            cityBadgeRenderer.setColor(0.85f, 0.88f, 0.95f, 0.8f)
+
+            destinations.forEach { position ->
+                drawHexOutline(position, hexSize * 0.92f)
+            }
+
+            // Dodatkowy biały obrys pola pod kursorem.
+            hoveredHex
+                ?.takeIf { it in destinations }
+                ?.let { position ->
+                    cityBadgeRenderer.setColor(1f, 1f, 1f, 1f)
+                    drawHexOutline(position, hexSize * 0.82f)
+                }
+        } finally {
+            cityBadgeRenderer.end()
+        }
+    }
     fun dispose() {
         batch.dispose()
         cityBadgeRenderer.dispose()
