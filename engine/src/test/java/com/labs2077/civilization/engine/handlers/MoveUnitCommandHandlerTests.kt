@@ -155,14 +155,20 @@ class MoveUnitCommandHandlerTests {
     @DisplayName("Destination validation")
     inner class DestinationValidation {
         @Test
-        fun `given unit is more than one tile from destination then return MoveUnitDestinationTooFarAwayError`() {
+        fun `given destination is multiple tiles away then move unit along path`() {
             val unit = createAndAddUnit(position = ORIGIN_TILE)
 
-            val error = assertMoveFailsWith<MoveUnitDestinationTooFarAwayError>(unit, AWAY_TILE)
+            val events = assertMoveSucceeds(unit, AWAY_TILE)
 
             Assertions.assertAll(
-                { Assertions.assertEquals(unit.id, error.unitId) },
-                { Assertions.assertEquals(AWAY_TILE, error.destination) },
+                { Assertions.assertEquals(AWAY_TILE, unit.position) },
+                {
+                    Assertions.assertEquals(
+                        INFINITE_MOVEMENT_POINTS - 2 * TILE_MOVEMENT_COST,
+                        unit.movement
+                    )
+                },
+                { Assertions.assertEquals(4, events.size) }
             )
         }
 
@@ -236,6 +242,41 @@ class MoveUnitCommandHandlerTests {
                 ownerId = ownedCivilization.id,
             )
             Assertions.assertTrue(expected in events)
+        }
+
+        @Test
+        fun `given not enough movement points for entire path then move as far as possible`() {
+            val startingMovement = TILE_MOVEMENT_COST + 1
+            val unit = createAndAddUnit(
+                position = ORIGIN_TILE,
+                movement = startingMovement
+            )
+
+            val events = assertMoveSucceeds(unit, AWAY_TILE)
+
+            Assertions.assertAll(
+                {
+                    Assertions.assertEquals(
+                        1,
+                        unit.position.distanceTo(ORIGIN_TILE)
+                    )
+                },
+                {
+                    Assertions.assertNotEquals(
+                        AWAY_TILE,
+                        unit.position
+                    )
+                },
+                {
+                    Assertions.assertEquals(
+                        1,
+                        unit.movement
+                    )
+                },
+                {
+                    Assertions.assertEquals(2, events.size)
+                }
+            )
         }
     }
 
