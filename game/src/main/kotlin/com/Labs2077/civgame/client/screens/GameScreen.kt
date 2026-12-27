@@ -59,6 +59,7 @@ import kotlinx.coroutines.launch
 import com.labs2077.civilization.core.models.HexagonGrid
 import com.labs2077.civilization.core.services.navigation.ProjectedTile
 import com.labs2077.civilization.core.services.navigation.findMovementRange
+import com.labs2077.civilization.core.services.navigation.findPathBetween
 /**
  * Ekran rozgrywki wyświetlający siatkę heksagonalną z losowymi skupiskami terenów,
  * warstwę dekoracji generowaną przez [DecorationPlanner] i [DecorationLayer], miasta cywilizacji
@@ -760,6 +761,24 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
                     tileVisibility(position) == TileVisibilityState.VISIBLE
         }
     }
+    /**
+     * Zwraca trasę A* do pola wskazanego kursorem, jeśli jest ono
+     * dostępne w aktualnym zasięgu ruchu zaznaczonej jednostki.
+     */
+    private fun movementPreviewPath(): List<Hexagon> {
+        val unit = selectedUnit ?: return emptyList()
+        val destination = hoveredHex ?: return emptyList()
+
+        if (!unit.isAlive || unit.civilization != visibilityCivilization) {
+            return emptyList()
+        }
+
+        if (destination !in movementDestinations()) {
+            return emptyList()
+        }
+
+        return gameState.findPathBetween(unit.position, destination).orEmpty()
+    }
     override fun drawBackground(delta: Float) {
         // Aktualizujemy pamięć odkrytych kafelków.
         updateExploredTiles()
@@ -775,6 +794,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         worldRenderer.renderMovementHighlights(
             destinations = movementDestinations(),
             hoveredHex = hoveredHex,
+            path = movementPreviewPath(),
             camera = worldCamera,
             hexSize = hexSize
         )

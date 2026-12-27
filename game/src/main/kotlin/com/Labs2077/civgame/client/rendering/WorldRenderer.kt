@@ -739,10 +739,11 @@ class WorldRenderer(
     fun renderMovementHighlights(
         destinations: Set<Hexagon>,
         hoveredHex: Hexagon?,
+        path: List<Hexagon>,
         camera: GameCamera,
         hexSize: Float
     ) {
-        if (destinations.isEmpty()) return
+        if (destinations.isEmpty() && path.isEmpty()) return
 
         cityBadgeRenderer.projectionMatrix = camera.combined
         cityBadgeRenderer.begin(ShapeRenderer.ShapeType.Line)
@@ -762,6 +763,7 @@ class WorldRenderer(
 
                     cityBadgeRenderer.line(x1, y1, x2, y2)
                 }
+
             }
 
             // Delikatne obrysy wszystkich pól w zasięgu.
@@ -769,6 +771,13 @@ class WorldRenderer(
 
             destinations.forEach { position ->
                 drawHexOutline(position, hexSize * 0.92f)
+            }
+
+            // Wyraźniejsze złote obrysy pól należących do podglądu trasy A*.
+            cityBadgeRenderer.setColor(1f, 0.75f, 0.15f, 1f)
+
+            path.drop(1).forEach { position ->
+                drawHexOutline(position, hexSize * 0.88f)
             }
 
             // Dodatkowy biały obrys pola pod kursorem.
