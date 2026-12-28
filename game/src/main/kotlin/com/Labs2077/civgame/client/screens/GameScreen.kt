@@ -23,6 +23,7 @@ import com.Labs2077.civgame.client.ui.hud.BottomBarModel
 import com.Labs2077.civgame.client.ui.hud.BottomHudBar
 import com.Labs2077.civgame.client.ui.hud.UnitAction
 import com.Labs2077.civgame.client.units.UnitAnimation
+import com.Labs2077.civgame.client.units.UnitMovementAnimator
 import com.badlogic.gdx.graphics.g2d.Animation
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.math.Vector2
@@ -37,6 +38,7 @@ import com.labs2077.civilization.core.api.Client
 import com.labs2077.civilization.core.api.commands.AttackUnitCommand
 import com.labs2077.civilization.core.api.commands.FoundCityCommand
 import com.labs2077.civilization.core.api.commands.MoveUnitCommand
+import com.labs2077.civilization.core.api.events.UnitMovedEvent
 import com.labs2077.civilization.core.common.Result
 import com.labs2077.civilization.core.models.City
 import com.labs2077.civilization.core.models.Civilization
@@ -60,6 +62,7 @@ import com.labs2077.civilization.core.models.HexagonGrid
 import com.labs2077.civilization.core.services.navigation.ProjectedTile
 import com.labs2077.civilization.core.services.navigation.findMovementRange
 import com.labs2077.civilization.core.services.navigation.findPathBetween
+
 /**
  * Ekran rozgrywki wyświetlający siatkę heksagonalną z losowymi skupiskami terenów,
  * warstwę dekoracji generowaną przez [DecorationPlanner] i [DecorationLayer], miasta cywilizacji
@@ -85,7 +88,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
 
     private val worldCamera = GameCamera(viewportWidth = 40f, viewportHeight = 22.5f)
     private val worldRenderer = WorldRenderer(game.assets)
-
+    private val movementAnimator = UnitMovementAnimator()
     /**
      * Odpowiada za wizualizację walki między jednostkami, w tym animacje ataku i obrażeń, ale też
      * śmierć, co przez naturę komend wykonywanych w silniku gry od razu by całkowicie usunęło jednostkę
@@ -197,6 +200,8 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
 
     // Roboczy wektor wielokrotnego użytku, żeby nie alokować co klatkę.
     private val unitWorldPosition = Vector2()
+    private val movementFromPosition = Vector2()
+    private val movementToPosition = Vector2()
 
     init {
         // Ustawiamy kamerę na geometrycznym środku wygenerowanej mapy.
@@ -308,7 +313,29 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
                     health = unit.health, maxHealth = unit.definition.health
                 )
             } else {
-                HexLayout.axialToWorld(unit.position, hexSize, unitWorldPosition)
+                val movementFrame = movementAnimator.frameFor(unit.id)
+
+                if (movementFrame == null) {
+                    HexLayout.axialToWorld(unit.position, hexSize, unitWorldPosition)
+                } else {
+                    HexLayout.axialToWorld(
+                        movementFrame.from,
+                        hexSize,
+                        movementFromPosition
+                    )
+
+                    HexLayout.axialToWorld(
+                        movementFrame.to,
+                        hexSize,
+                        movementToPosition
+                    )
+
+                    unitWorldPosition.set(movementFromPosition).lerp(
+                        movementToPosition,
+                        movementFrame.progress
+                    )
+                }
+
                 UnitSprite(
                     civilizationId = unit.civilization.id,
                     unitTypeId = unit.definition.id,
@@ -407,7 +434,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
     override fun update(delta: Float) {
         time += delta
         combatAnimator.update(delta)
-
+        movementAnimator.update(delta)
         if (!isEndTurnAnimating) return
 
         endTurnAnimationTime += delta
@@ -546,7 +573,12 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         }
 
         when (val result = client.dispatch(MoveUnitCommand(currentSelected.id, hexCoordinate))) {
-            is Result.Success -> refreshHud()
+            is Result.Success -> {
+                val movementEvents = result.value.filterIsInstance<UnitMovedEvent>()
+                movementAnimator.start(currentSelected.id, movementEvents)
+                refreshHud()
+            }
+
             is Result.Error -> {
                 game.gameAudio.play(AudioCue.ERROR, GameAudio.DEFAULT_UI_SOUND_VOLUME)
                 bottomBar.showError(result.error.message)
