@@ -192,7 +192,6 @@ class GameScreen(
     /** Aktualizuje elementy HUD po zmianie stanu gry. */
     private fun refreshHud() {
         // Sprawdzamy także obecność na liście cywilizacji.
-        // FIXME: Może lepiej ten warunek sprawdzić przy wybieraniu unita?
         val unit = selectedUnit?.takeIf { it.isAlive }
 
         if (unit != null) {
@@ -205,9 +204,9 @@ class GameScreen(
         }
     }
 
-    private fun refreshTurnLabel(turnNumber: Int) {
-        turnLabel.setText("Tura: $turnNumber")
-    }
+//    private fun refreshTurnLabel(turnNumber: Int) {
+//        turnLabel.setText("Tura: $turnNumber")
+//    }
 
     private fun playEndTurnAnimation() {
         endTurnAnimationTime = 0f
@@ -216,7 +215,7 @@ class GameScreen(
     }
 
     private fun openMenuScreen() {
-//        switchTo(GameMenuScreen(game)) // TODO
+        switchTo(MenuScreen(game))
     }
 
     private fun onEndTurnClicked() {
