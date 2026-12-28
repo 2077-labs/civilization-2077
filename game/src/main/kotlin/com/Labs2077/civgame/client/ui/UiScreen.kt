@@ -1,6 +1,6 @@
 package com.Labs2077.civgame.client.ui
 
-import com.Labs2077.civgame.CivGame
+import com.Labs2077.civgame.CivilizationGame
 import com.Labs2077.civgame.client.assets.audio.AudioCue
 import com.Labs2077.civgame.client.assets.audio.GameAudio
 import com.badlogic.gdx.Gdx
@@ -34,7 +34,7 @@ import kotlin.math.min
  * gry (np. mapa lub sprite'y), są dodatkowe funkcje: drawBackground() + drawWorld { } (rysowanie pod UI, razem z fade) oraz inputs
  * (do dodania własnych InputProcessorów, np. gesty mapy; Stage dostaje wejście jako pierwszy).
  */
-abstract class UiScreen(protected val game: CivGame) : ScreenAdapter() {
+abstract class UiScreen(protected val game: CivilizationGame) : ScreenAdapter() {
     protected lateinit var stage: Stage
     protected lateinit var skin: Skin
     protected lateinit var root: Table
@@ -144,8 +144,7 @@ abstract class UiScreen(protected val game: CivGame) : ScreenAdapter() {
         stage.root.addAction(
             Actions.sequence(
                 Actions.fadeOut(fadeSeconds),
-                Actions.run { Gdx.app.postRunnable { game.screen = screen } }
-            )
+                Actions.run { Gdx.app.postRunnable { game.screen = screen } })
         )
     }
 
@@ -158,7 +157,7 @@ abstract class UiScreen(protected val game: CivGame) : ScreenAdapter() {
         }
 
     protected fun playClick() =
-        game.gameAudio.play(AudioCue.UI_CLICK, GameAudio.DEFAULT_UI_CLICK_VOLUME)
+        game.audio.play(AudioCue.UI_CLICK, GameAudio.DEFAULT_UI_CLICK_VOLUME)
 
     /**
      * Kliknięcie przycisku z dźwiękiem pod UI

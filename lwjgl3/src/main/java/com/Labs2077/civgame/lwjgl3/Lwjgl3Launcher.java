@@ -1,6 +1,6 @@
 package com.Labs2077.civgame.lwjgl3;
 
-import com.Labs2077.civgame.CivGame;
+import com.Labs2077.civgame.CivilizationGame;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 
@@ -15,7 +15,7 @@ public class Lwjgl3Launcher {
     }
 
     private static Lwjgl3Application createApplication() {
-        return new Lwjgl3Application(new CivGame(), getDefaultConfiguration());
+        return new Lwjgl3Application(new CivilizationGame(), getDefaultConfiguration());
     }
 
     private static Lwjgl3ApplicationConfiguration getDefaultConfiguration() {
