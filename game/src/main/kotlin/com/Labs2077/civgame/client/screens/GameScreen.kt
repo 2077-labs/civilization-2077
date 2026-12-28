@@ -17,6 +17,8 @@ import com.Labs2077.civgame.client.rendering.UnitSprite
 import com.Labs2077.civgame.client.rendering.WorldRenderer
 import com.Labs2077.civgame.client.rendering.camera.GameCamera
 import com.Labs2077.civgame.client.ui.UiScreen
+import com.Labs2077.civgame.client.ui.city.CityWindow
+import com.Labs2077.civgame.client.ui.city.CityWindowModel
 import com.Labs2077.civgame.client.ui.hud.BottomBarModel
 import com.Labs2077.civgame.client.ui.hud.BottomHudBar
 import com.Labs2077.civgame.client.ui.hud.UnitAction
@@ -35,6 +37,7 @@ import com.labs2077.civilization.core.api.commands.FoundCityCommand
 import com.labs2077.civilization.core.api.commands.MoveUnitCommand
 import com.labs2077.civilization.core.common.Result
 import com.labs2077.civilization.core.views.DetailedCityView
+import com.labs2077.civilization.core.views.DetailedCivilizationView
 import com.labs2077.civilization.core.views.DetailedUnitView
 import com.labs2077.civilization.core.views.UnitView
 import com.labs2077.civilization.core.views.WorldTileView
@@ -97,7 +100,7 @@ class GameScreen(
         },
     )
 
-    //    private var activeCityWindow: CityWindow? = null
+    private var activeCityWindow: CityWindow? = null
 
     /** Jednostka aktualnie zaznaczona przez gracza. */
     private var selectedUnit: DetailedUnitView? = null
@@ -469,32 +472,30 @@ class GameScreen(
     /** Otwiera modalne okno zarządzania wybranym miastem nad mapą. */
     private fun openCityWindow(city: DetailedCityView) {
         closeCityWindow()
-        // TODO: bartek537
-//        val window = CityWindow(
-//            skin = skin,
-//            assets = game.assets,
-//            audio = game.audio,
-//            client = client,
-//            model = CityWindowModel(
-//                // TODO: Zamiast wyliczać takie rzeczy w rendererze, powinniśmy mieć do nich bezpośredni dostęp z widoków.
+        val window = CityWindow(
+            skin = skin,
+            assets = game.assets,
+            audio = game.audio,
+            client = client,
+            model = CityWindowModel(
+                // TODO: Zamiast wyliczać takie rzeczy w rendererze, powinniśmy mieć do nich bezpośredni dostęp z widoków.
 //                buildingRuleset = game.buildingRuleset,
 //                unitRuleset = game.unitRuleset,
-//            ),
-//            civilization = client.state.civilizations[client.civilizationId],
-//            city = city,
-//            onStateChanged = { refreshHud() },
-//            onClose = { closeCityWindow() },
-//        )
-//        activeCityWindow = window
-//        stage.addActor(window)
+            ),
+            civilization = client.state.civilizations[client.civilizationId] as DetailedCivilizationView,
+            city = city,
+            onStateChanged = { refreshHud() },
+            onClose = { closeCityWindow() },
+        )
+        activeCityWindow = window
+        stage.addActor(window)
     }
 
     /** Zamyka aktualnie otwarte okno miasta, jeśli istnieje. */
     private fun closeCityWindow() {
-//        activeCityWindow?.remove()
-//        activeCityWindow = null
+        activeCityWindow?.remove()
+        activeCityWindow = null
     }
-
 
     /** Obsługuje akcję wybraną z dolnego paska dla aktualnie zaznaczonej jednostki. */
     private fun handleUnitAction(action: UnitAction) {
