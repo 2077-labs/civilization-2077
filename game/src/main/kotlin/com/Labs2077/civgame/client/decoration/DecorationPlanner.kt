@@ -30,12 +30,22 @@ object DecorationPlanner {
         suppressed: Set<Hexagon> = emptySet()
     ): Map<Hexagon, List<PlacedDecoration>> {
         val result = HashMap<Hexagon, List<PlacedDecoration>>()
+
         for (tile in tiles) {
-            if (tile.position in suppressed) continue
+            val position = tile.position
+
+            if (position in suppressed) {
+                continue
+            }
+
             val config = ruleset.definitions[tile.definition.id] ?: continue
-            val placed = plan(tile.position, config, mapSeed)
-            if (placed.isNotEmpty()) result[tile.position] = placed
+            val placed = plan(position, config, mapSeed)
+
+            if (placed.isNotEmpty()) {
+                result[position] = placed
+            }
         }
+
         return result
     }
 

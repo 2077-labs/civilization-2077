@@ -20,9 +20,10 @@ import com.labs2077.civilization.core.api.Command
 import com.labs2077.civilization.core.api.commands.ConstructBuildingCommand
 import com.labs2077.civilization.core.api.commands.RecruitUnitCommand
 import com.labs2077.civilization.core.common.Result
-import com.labs2077.civilization.core.models.City
 import com.labs2077.civilization.core.models.CivilizationResources
 import com.labs2077.civilization.core.models.Resources
+import com.labs2077.civilization.core.views.DetailedCityView
+import com.labs2077.civilization.core.views.DetailedCivilizationView
 
 /**
  * Modalne okno zarządzania miastem wyświetlane nad mapą w ramach Scene2D.
@@ -37,7 +38,8 @@ class CityWindow(
     private val audio: GameAudio,
     private val client: Client,
     private val model: CityWindowModel,
-    private val city: City,
+    private val civilization: DetailedCivilizationView,
+    private val city: DetailedCityView,
     private val onStateChanged: () -> Unit,
     private val onClose: () -> Unit,
 ) : Table(skin) {
@@ -91,24 +93,16 @@ class CityWindow(
             pad(6f, 16f, 6f, 16f)
             onTap { onClose() }
         }
-        titleRow.add(title)
-            .left()
-            .expandX()
-        titleRow.add(closeButton)
-            .right()
+        titleRow.add(title).left().expandX()
+        titleRow.add(closeButton).right()
 
         // Osobny pasek zasobów i aktualnego przychodu miasta na turę.
         val resourcesBar = Table(skin).apply {
             background = skin.newDrawable("white", Color(0.10f, 0.13f, 0.20f, 1f))
             pad(10f, 16f, 10f, 16f)
-            add(foodLabel).left()
-                .expandX()
-                .padRight(16f)
-            add(metalsLabel).center()
-                .expandX()
-                .padRight(16f)
-            add(crystalsLabel).right()
-                .expandX()
+            add(foodLabel).left().expandX().padRight(16f)
+            add(metalsLabel).center().expandX().padRight(16f)
+            add(crystalsLabel).right().expandX()
         }
 
         // Przyciski przełączania zakładek (budynki / jednostki).
@@ -121,10 +115,8 @@ class CityWindow(
             pad(8f, 24f, 8f, 24f)
             onTap { switchTab(Tab.UNITS) }
         }
-        tabsRow.add(buildingsTabBtn)
-            .padRight(10f)
-        tabsRow.add(unitsTabBtn)
-            .left()
+        tabsRow.add(buildingsTabBtn).padRight(10f)
+        tabsRow.add(unitsTabBtn).left()
 
         // Przewijana lista ofert (przewijanie wyłącznie w pionie).
         val scrollPane = ScrollPane(listTable, skin).apply {
@@ -133,31 +125,13 @@ class CityWindow(
         }
 
         // Układ modala - ScrollPane zajmuje całą pozostałą wysokość bez przepełniania tła.
-        modal.add(titleRow)
-            .growX()
-            .padBottom(10f)
-            .row()
-        modal.add(resourcesBar)
-            .growX()
-            .padBottom(12f)
-            .row()
-        modal.add(tabsRow)
-            .left()
-            .padBottom(12f)
-            .row()
-        modal.add(scrollPane)
-            .grow()
-            .padBottom(10f)
-            .row()
-        modal.add(statusLabel)
-            .growX()
-            .left()
-            .minHeight(24f)
+        modal.add(titleRow).growX().padBottom(10f).row()
+        modal.add(resourcesBar).growX().padBottom(12f).row()
+        modal.add(tabsRow).left().padBottom(12f).row()
+        modal.add(scrollPane).grow().padBottom(10f).row()
+        modal.add(statusLabel).growX().left().minHeight(24f)
 
-        add(modal)
-            .width(MODAL_WIDTH)
-            .height(MODAL_HEIGHT)
-            .center()
+        add(modal).width(MODAL_WIDTH).height(MODAL_HEIGHT).center()
         refresh()
     }
 
@@ -177,36 +151,25 @@ class CityWindow(
 
     /** Odświeża pasek zasobów, przychód na turę oraz przebudowuje listę kart w aktywnej zakładce. */
     fun refresh() {
-        val civ = city.civilization
         val income = model.cityIncome(city, client.state2)
         val nextFood = city.level.levelUpRequirement?.food?.let { "/$it" } ?: " (MAX)"
 
         // Aktualizujemy stan zapasów oraz przychód generowany przez miasto.
         foodLabel.setText("Żywność: ${city.resources.food}$nextFood (${formatIncome(income.food)})")
-        metalsLabel.setText("Metale: ${civ.resources.metals} (${formatIncome(income.metals)})")
-        crystalsLabel.setText("Kryształy: ${civ.resources.crystals} (${formatIncome(income.crystals)})")
+        metalsLabel.setText("Metale: ${civilization.resources.metals} (${formatIncome(income.metals)})")
+        crystalsLabel.setText("Kryształy: ${civilization.resources.crystals} (${formatIncome(income.crystals)})")
 
         // Czyścimy poprzednie karty i zostawiamy prawy margines pod pasek przewijania.
         listTable.clearChildren()
-        listTable.top()
-            .left()
-            .padRight(14f)
+        listTable.top().left().padRight(14f)
 
         when (activeTab) {
-            Tab.BUILDINGS -> model.buildingOffers(city, civ)
-                .forEach { offer ->
-                    listTable.add(buildingRow(offer))
-                        .growX()
-                        .padBottom(8f)
-                        .row()
+            Tab.BUILDINGS -> model.buildingOffers(/*city, civilization*/).forEach { offer ->
+                    listTable.add(buildingRow(offer)).growX().padBottom(8f).row()
                 }
 
-            Tab.UNITS -> model.unitOffers(city, civ, client.state2)
-                .forEach { offer ->
-                    listTable.add(unitRow(offer))
-                        .growX()
-                        .padBottom(8f)
-                        .row()
+            Tab.UNITS -> model.unitOffers(/*city, civilization, client.state2*/).forEach { offer ->
+                    listTable.add(unitRow(offer)).growX().padBottom(8f).row()
                 }
         }
     }
@@ -219,19 +182,12 @@ class CityWindow(
         val icon = Image(iconRegion).apply { setScaling(Scaling.fit) }
 
         val info = Table(skin)
-        info.add(Label(def.displayName, skin).apply { color = Color.CYAN })
-            .growX()
-            .left()
-            .row()
+        info.add(Label(def.displayName, skin).apply { color = Color.CYAN }).growX().left().row()
         info.add(Label("Koszt: ${formatCost(def.cost)}", skin).apply {
             color = Color.LIGHT_GRAY
             setWrap(true)
             setFontScale(0.9f)
-        })
-            .growX()
-            .left()
-            .padTop(4f)
-            .row()
+        }).growX().left().padTop(4f).row()
 
         // Jeśli budynek jest zablokowany, wyświetlamy przyczynę pod kosztem.
         reasonText(offer.availability)?.let { reason ->
@@ -239,10 +195,7 @@ class CityWindow(
                 color = Color(1f, 0.55f, 0.4f, 1f)
                 setWrap(true)
                 setFontScale(0.9f)
-            })
-                .growX()
-                .left()
-                .padTop(4f)
+            }).growX().left().padTop(4f)
         }
 
         val actionButton = TextButton(
@@ -260,14 +213,9 @@ class CityWindow(
             }
         }
 
-        add(icon).size(56f)
-            .padRight(14f)
-        add(info).growX()
-            .left()
-            .padRight(16f)
-        add(actionButton).right()
-            .width(160f)
-            .height(44f)
+        add(icon).size(56f).padRight(14f)
+        add(info).growX().left().padRight(16f)
+        add(actionButton).right().width(160f).height(44f)
     }
 
     /** Tworzy wiersz pojedynczej jednostki wraz z podglądem sprite'a, statystykami i przyciskiem rekrutacji. */
@@ -275,8 +223,8 @@ class CityWindow(
         val def = offer.definition
 
         // Pobieramy pierwszą klatkę animacji IDLE w kolorze frakcji właściciela miasta.
-        val previewRegion = assets.unitFrames(city.civilization.id, def.id, UnitAnimation.IDLE.id)
-            .first()
+        val previewRegion =
+            assets.unitFrames(city.civilizationId, def.id, UnitAnimation.IDLE.id).first()
         val preview = Image(previewRegion).apply { setScaling(Scaling.fit) }
 
         val info = Table(skin)
@@ -292,12 +240,7 @@ class CityWindow(
             ).apply {
                 color = Color.WHITE
                 setFontScale(0.85f)
-            }
-        )
-            .growX()
-            .left()
-            .padTop(2f)
-            .row()
+            }).growX().left().padTop(2f).row()
         info.add(
             Label(
                 "Koszt: ${formatCost(def.cost)}  |  Utrzymanie: ${formatUpkeep(def.upkeep)}",
@@ -306,22 +249,14 @@ class CityWindow(
                 color = Color.LIGHT_GRAY
                 setWrap(true)
                 setFontScale(0.85f)
-            }
-        )
-            .growX()
-            .left()
-            .padTop(2f)
-            .row()
+            }).growX().left().padTop(2f).row()
 
         reasonText(offer.availability)?.let { reason ->
             info.add(Label(reason, skin).apply {
                 color = Color(1f, 0.55f, 0.4f, 1f)
                 setWrap(true)
                 setFontScale(0.85f)
-            })
-                .growX()
-                .left()
-                .padTop(4f)
+            }).growX().left().padTop(4f)
         }
 
         val recruitButton = TextButton(
@@ -339,14 +274,9 @@ class CityWindow(
             }
         }
 
-        add(preview).size(56f)
-            .padRight(14f)
-        add(info).growX()
-            .left()
-            .padRight(16f)
-        add(recruitButton).right()
-            .width(160f)
-            .height(44f)
+        add(preview).size(56f).padRight(14f)
+        add(info).growX().left().padRight(16f)
+        add(recruitButton).right().width(160f).height(44f)
     }
 
     /**
@@ -386,15 +316,13 @@ class CityWindow(
         if (r.metals > 0) add("${r.metals} Metalu")
         if (r.crystals > 0) add("${r.crystals} Kryształów")
         if (r.food > 0) add("${r.food} Żywności")
-    }.ifEmpty { listOf("Darmowe") }
-        .joinToString(", ")
+    }.ifEmpty { listOf("Darmowe") }.joinToString(", ")
 
     /** Formatuje koszt utrzymania jednostki na turę w skróconym zapisie (np. `2M/1K`). */
     private fun formatUpkeep(r: CivilizationResources): String = buildList {
         if (r.metals > 0) add("${r.metals}M")
         if (r.crystals > 0) add("${r.crystals}K")
-    }.ifEmpty { listOf("0") }
-        .joinToString("/")
+    }.ifEmpty { listOf("0") }.joinToString("/")
 
     /** Zamienia status blokady [Availability] na komunikat dla gracza lub `null`, gdy nie ma powodu do wyświetlenia. */
     private fun reasonText(a: Availability): String? = when (a) {

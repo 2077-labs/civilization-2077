@@ -14,10 +14,10 @@ import com.badlogic.gdx.graphics.g2d.TextureAtlas
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.utils.Array
 import com.badlogic.gdx.utils.Disposable
-import com.labs2077.civilization.core.models.Civilization
 import com.labs2077.civilization.core.values.id.CivilizationId
 import com.labs2077.civilization.core.values.id.TerrainDefinitionId
 import com.labs2077.civilization.core.values.id.UnitDefinitionId
+import com.labs2077.civilization.core.views.CivilizationView
 
 /**
  * Renderer i UI pytają tę klasę o zasoby po id ("tank", "desert_terrain"), a silnik w ogóle jej nie widzi.
@@ -54,21 +54,18 @@ class GameAssets : Disposable, AssetProvider {
         queueFont()
     }
 
-    private fun fallback(): BitmapFont = fallbackFont ?: BitmapFont().apply { data.setScale(1.4f) }
-        .also { fallbackFont = it }
+    private fun fallback(): BitmapFont =
+        fallbackFont ?: BitmapFont().apply { data.setScale(1.4f) }.also { fallbackFont = it }
 
     private fun queueFont() {
-        if (!Gdx.files.internal(UI_FONT)
-                .exists()
-        ) {
+        if (!Gdx.files.internal(UI_FONT).exists()) {
             Gdx.app.error(
                 "GameAssets",
                 "Brak czcionki UI: $UI_FONT. Uzywanie domyslnej czcionki (bez polskich znakow)"
             )
             return
         }
-        val params = BitmapFontLoader.BitmapFontParameter()
-            .apply {
+        val params = BitmapFontLoader.BitmapFontParameter().apply {
                 minFilter = Texture.TextureFilter.Linear
                 magFilter = Texture.TextureFilter.Linear
             }
@@ -88,8 +85,8 @@ class GameAssets : Disposable, AssetProvider {
     val progress: Float get() = am.progress
 
     /** Start gry. Wołać po zakończeniu ładowania i wybraniu danych graczy w menu. */
-    fun startGame(civilizations: List<Civilization>) {
-        skins.bake(civilizations)
+    fun startGame(civilizations: List<CivilizationView>) {
+        skins.bake(colors = civilizations.associate { it.id to it.color })
     }
 
     /** Atlasy z AssetManager odtworzą się same, wypieczone trzeba odbudować. */
@@ -132,15 +129,10 @@ class GameAssets : Disposable, AssetProvider {
 
     /** Zwraca łączny czas trwania animacji jednostki w sekundach na podstawie liczby klatek. */
     override fun unitAnimationDuration(
-        civilizationId: CivilizationId,
-        unitTypeId: UnitDefinitionId,
-        animation: String
+        civilizationId: CivilizationId, unitTypeId: UnitDefinitionId, animation: String
     ): Float {
         return unitAnimation(
-            civilizationId,
-            unitTypeId,
-            animation,
-            Animation.PlayMode.NORMAL
+            civilizationId, unitTypeId, animation, Animation.PlayMode.NORMAL
         ).animationDuration
     }
 

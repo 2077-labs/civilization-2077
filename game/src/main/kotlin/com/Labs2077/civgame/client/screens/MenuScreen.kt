@@ -13,6 +13,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.labs2077.civilization.core.models.Civilization
 import com.labs2077.civilization.core.models.CivilizationResources
 import com.labs2077.civilization.core.models.Player
+import com.labs2077.civilization.core.views.toSimpleView
 
 private const val MAX_PLAYER_SLOTS = 8
 
@@ -275,7 +276,7 @@ class MenuScreen(
             )
         }
 
-        game.assets.startGame(civilizations)
+        game.assets.startGame(civilizations.map { it.toSimpleView() })
 
         val requiredAssets = game.unitRuleset.definitions.mapValues { (_, unitType) ->
             unitType.requiredAnimations()

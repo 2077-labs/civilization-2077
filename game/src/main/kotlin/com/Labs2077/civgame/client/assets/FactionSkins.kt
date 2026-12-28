@@ -6,7 +6,7 @@ import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.TextureAtlas
 import com.badlogic.gdx.utils.Array
 import com.badlogic.gdx.utils.Disposable
-import com.labs2077.civilization.core.models.Civilization
+import com.labs2077.civilization.core.values.Color
 import com.labs2077.civilization.core.values.id.CivilizationId
 
 // Dla każdego gracza przetrzymywany jest osobny wypiekany atlas jednostek (i miast). Jest to realnie kopia bazowego
@@ -22,15 +22,24 @@ class FactionSkins(private val packFile: FileHandle) : Disposable {
     }
 
     private val atlases = HashMap<CivilizationId, TextureAtlas>()
-    private var civilizations: List<Civilization> = emptyList()
+    private var colors = emptyMap<CivilizationId, Color>()
 
-    fun bake(civilizations: List<Civilization>) {
-        dispose()
-        this.civilizations = civilizations
-        for (c in this@FactionSkins.civilizations) atlases[c.id] = bakeAtlas(c.color.value)
+    fun bake(colors: Map<CivilizationId, Color>) {
+        this@FactionSkins.colors = colors
+        rebuildAtlases()
     }
 
-    fun rebuild() = bake(civilizations)
+    fun rebuild() {
+        rebuildAtlases()
+    }
+
+    private fun rebuildAtlases() {
+        dispose()
+
+        for ((civilizationId, color) in colors) {
+            atlases[civilizationId] = bakeAtlas(color.value)
+        }
+    }
 
     // Ciemniejszy odcień koloru gracza (np. fałdy flagi)
     private fun shade(rgb: Int): Int {
@@ -71,12 +80,10 @@ class FactionSkins(private val packFile: FileHandle) : Disposable {
     }
 
     fun frames(civilizationId: CivilizationId, name: String): Array<TextureAtlas.AtlasRegion> =
-        atlases.getValue(civilizationId)
-            .findRegions(name)
+        atlases.getValue(civilizationId).findRegions(name)
 
-    fun hasFrames(name: String): Boolean = atlases.values.firstOrNull()
-        ?.findRegions(name)
-        ?.let { it.size > 0 } ?: false
+    fun hasFrames(name: String): Boolean =
+        atlases.values.firstOrNull()?.findRegions(name)?.let { it.size > 0 } ?: false
 
     override fun dispose() {
         atlases.values.forEach { it.dispose() }

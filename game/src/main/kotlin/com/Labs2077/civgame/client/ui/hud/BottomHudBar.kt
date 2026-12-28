@@ -9,7 +9,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.ProgressBar
 import com.badlogic.gdx.scenes.scene2d.ui.Skin
 import com.badlogic.gdx.scenes.scene2d.ui.Table
-import com.labs2077.civilization.core.models.Unit as GameUnit
+import com.labs2077.civilization.core.views.UnitView
 
 /**
  * Dolny pasek interfejsu rozgrywki (HUD).
@@ -65,57 +65,45 @@ class BottomHudBar(
         val statusBar = Table(skin).apply {
             background = skin.newDrawable("white", STATUS_BG)
             pad(5f, 18f, 5f, 18f)
-            add(statusLabel).left()
-                .growX()
+            add(statusLabel).left().growX()
         }
 
         // Lewa karta: nazwa jednostki i HP
         val healthRow = Table(skin).apply {
-            add(healthBar).width(190f)
-                .height(14f)
-                .padRight(10f)
+            add(healthBar).width(190f).height(14f).padRight(10f)
             add(healthLabel).left()
         }
 
         val unitInfoCard = Table(skin).apply {
             background = skin.newDrawable("white", SECTION_BG)
             pad(10f, 16f, 10f, 16f)
-            add(unitNameLabel).left()
-                .expandX()
-                .row()
-            add(healthRow).left()
-                .padTop(8f)
+            add(unitNameLabel).left().expandX().row()
+            add(healthRow).left().padTop(8f)
         }
 
         // Prawa karta: kontekstowe przyciski akcji dla wybranej jednostki.
         val actionsCard = Table(skin).apply {
             background = skin.newDrawable("white", SECTION_BG)
             pad(10f, 14f, 10f, 14f)
-            add(actionsContainer).left()
-                .expand()
+            add(actionsContainer).left().expand()
         }
 
         // Główny wiersz paska: jednostka | akcje | przycisk końca tury.
         val contentRow = Table(skin).apply {
             pad(10f, 16f, 10f, 16f)
-            add(unitInfoCard).width(340f)
-                .height(94f)
-                .padRight(14f)
-            add(actionsCard).growX()
-                .height(94f)
-                .padRight(14f)
+            add(unitInfoCard).width(340f).height(94f).padRight(14f)
+            add(actionsCard).growX().height(94f).padRight(14f)
             add(endTurnButton).size(94f)
         }
 
-        add(statusBar).growX()
-            .row()
+        add(statusBar).growX().row()
         add(contentRow).growX()
 
         clearUnit()
     }
 
     /** Aktualizuje pasek danymi zaznaczonej jednostki oraz przebudowuje listę przycisków akcji. */
-    fun showUnit(unit: GameUnit, actions: List<UnitActionOffer>) {
+    fun showUnit(unit: UnitView, actions: List<UnitActionOffer>) {
         val def = unit.definition
         unitNameLabel.setText(def.displayName)
         healthBar.value = unit.health.toFloat() / def.health.toFloat()
@@ -137,9 +125,7 @@ class BottomHudBar(
             Label("Brak aktywnych akcji", skin).apply {
                 color = Color.GRAY
                 setFontScale(0.75f)
-            }
-        )
-            .left()
+            }).left()
     }
 
     /** Wyświetla neutralny komunikat informacyjny w wierszu statusu. */
@@ -169,9 +155,7 @@ class BottomHudBar(
                 Label("Brak dodatkowych akcji dla tej jednostki", skin).apply {
                     color = Color.GRAY
                     setFontScale(0.75f)
-                }
-            )
-                .left()
+                }).left()
             return
         }
 
@@ -184,10 +168,7 @@ class BottomHudBar(
                 onTriggered = onAction,
             )
 
-            actionsContainer.add(button)
-                .minWidth(104f)
-                .height(74f)
-                .padRight(10f)
+            actionsContainer.add(button).minWidth(104f).height(74f).padRight(10f)
         }
     }
 }

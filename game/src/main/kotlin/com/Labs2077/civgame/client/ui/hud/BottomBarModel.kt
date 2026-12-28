@@ -1,7 +1,7 @@
 package com.Labs2077.civgame.client.ui.hud
 
 import com.labs2077.civilization.core.models.UnitAbility
-import com.labs2077.civilization.core.models.Unit as GameUnit
+import com.labs2077.civilization.core.views.UnitView
 
 /**
  * Akcje dostępne na dolnym pasku dla aktualnie zaznaczonej jednostki.
@@ -54,7 +54,7 @@ class BottomBarModel {
     /**
      * Buduje listę kafelków akcji do wyświetlenia dla wskazanej jednostki.
      */
-    fun actionsFor(unit: GameUnit): List<UnitActionOffer> = buildList {
+    fun actionsFor(unit: UnitView): List<UnitActionOffer> = buildList {
         if (UnitAbility.FOUND_CITY in unit.definition.abilities) {
             add(
                 UnitActionOffer(

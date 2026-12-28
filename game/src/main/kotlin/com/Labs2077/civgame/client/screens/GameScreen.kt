@@ -50,6 +50,8 @@ import com.labs2077.civilization.core.services.map.MapGenerationConfig
 import com.labs2077.civilization.core.services.map.MapGenerator
 import com.labs2077.civilization.core.values.id.PlayerId
 import com.labs2077.civilization.core.values.id.UnitDefinitionId
+import com.labs2077.civilization.core.views.toDetailedView
+import com.labs2077.civilization.core.views.toSimpleView
 import com.labs2077.civilization.engine.Rules
 import com.labs2077.civilization.engine.createEngine
 import kotlinx.coroutines.CoroutineScope
@@ -286,7 +288,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
 
     /** Buduje listę [CitySprite] dla wszystkich miast cywilizacji przekazywaną do [WorldRenderer.renderWorldObjects]. */
     private fun citySprites(): List<CitySprite> = civilizations.flatMap { civ ->
-        civ.cities.map { CitySprite(it) }
+        civ.cities.map { CitySprite(it.toSimpleView()) }
     }
 
     /**
@@ -340,7 +342,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         // Sprawdzamy także obecność na liście cywilizacji.
         val unit = selectedUnit?.takeIf { it.isAlive && it in it.civilization.units }
         if (unit != null) {
-            bottomBar.showUnit(unit, bottomBarModel.actionsFor(unit))
+            bottomBar.showUnit(unit.toDetailedView(), bottomBarModel.actionsFor(unit.toDetailedView()))
         } else {
             selectedUnit = null
             bottomBar.clearUnit()
@@ -592,7 +594,8 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             model = CityWindowModel(
                 buildingRuleset = game.buildingRuleset, unitRuleset = game.unitRuleset
             ),
-            city = city,
+            civilization = city.civilization.toDetailedView(),
+            city = city.toDetailedView(),
             onStateChanged = { refreshHud() },
             onClose = { closeCityWindow() },
         )

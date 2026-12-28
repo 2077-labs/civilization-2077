@@ -3,7 +3,9 @@ package com.labs2077.civilization.core.views
 import com.labs2077.civilization.core.models.Building
 import com.labs2077.civilization.core.models.City
 import com.labs2077.civilization.core.models.CityLevelDefinition
+import com.labs2077.civilization.core.models.CityResources
 import com.labs2077.civilization.core.models.Hexagon
+import com.labs2077.civilization.core.models.Resources
 import com.labs2077.civilization.core.values.id.CityId
 import com.labs2077.civilization.core.values.id.CivilizationId
 
@@ -55,6 +57,8 @@ data class DetailedCityView(
     override val position: Hexagon,
     val territory: Set<Hexagon>,
     val buildings: List<Building>,
+    val resources: CityResources,
+    val income: Resources,
 ) : CityView
 
 fun City.toDetailedView() = DetailedCityView(
@@ -65,4 +69,6 @@ fun City.toDetailedView() = DetailedCityView(
     position = position,
     territory = territory,
     buildings = buildings,
+    resources = resources,
+    income = Resources(), // TODO: Update after re-implementing City model.
 )
