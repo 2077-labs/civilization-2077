@@ -1,7 +1,6 @@
 package com.labs2077.civilization.engine.projection
 
 import com.labs2077.civilization.core.models.City
-import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.GameState
 import com.labs2077.civilization.core.models.Hexagon
 import com.labs2077.civilization.core.models.HexagonGrid
@@ -9,6 +8,7 @@ import com.labs2077.civilization.core.models.Terrain
 import com.labs2077.civilization.core.models.Unit
 import com.labs2077.civilization.core.models.getAllCities
 import com.labs2077.civilization.core.models.getAllUnits
+import com.labs2077.civilization.core.values.id.CivilizationId
 
 data class WorldTileProjection(
     val position: Hexagon,

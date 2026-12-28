@@ -1,10 +1,10 @@
 package com.labs2077.civilization.core.views
 
-import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.Hexagon
 import com.labs2077.civilization.core.models.Unit
 import com.labs2077.civilization.core.models.UnitDefinition
-import com.labs2077.civilization.core.models.UnitId
+import com.labs2077.civilization.core.values.id.CivilizationId
+import com.labs2077.civilization.core.values.id.UnitId
 
 interface UnitView {
     val id: UnitId

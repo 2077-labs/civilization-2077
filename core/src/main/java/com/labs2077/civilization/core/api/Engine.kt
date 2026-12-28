@@ -1,10 +1,10 @@
 package com.labs2077.civilization.core.api
 
 import com.labs2077.civilization.core.common.Result
-import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.Error
 import com.labs2077.civilization.core.models.GameState
-import com.labs2077.civilization.core.models.PlayerId
+import com.labs2077.civilization.core.values.id.CivilizationId
+import com.labs2077.civilization.core.values.id.PlayerId
 import kotlinx.coroutines.flow.Flow
 
 interface Engine {

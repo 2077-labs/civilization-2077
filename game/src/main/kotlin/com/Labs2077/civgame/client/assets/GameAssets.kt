@@ -15,9 +15,9 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.utils.Array
 import com.badlogic.gdx.utils.Disposable
 import com.labs2077.civilization.core.models.Civilization
-import com.labs2077.civilization.core.models.CivilizationId
-import com.labs2077.civilization.core.models.TerrainDefinitionId
-import com.labs2077.civilization.core.models.UnitDefinitionId
+import com.labs2077.civilization.core.values.id.CivilizationId
+import com.labs2077.civilization.core.values.id.TerrainDefinitionId
+import com.labs2077.civilization.core.values.id.UnitDefinitionId
 
 /**
  * Renderer i UI pytają tę klasę o zasoby po id ("tank", "desert_terrain"), a silnik w ogóle jej nie widzi.

@@ -8,9 +8,9 @@ import com.badlogic.gdx.graphics.g2d.Animation
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.utils.Array
-import com.labs2077.civilization.core.models.CivilizationId
-import com.labs2077.civilization.core.models.TerrainDefinitionId
-import com.labs2077.civilization.core.models.UnitDefinitionId
+import com.labs2077.civilization.core.values.id.CivilizationId
+import com.labs2077.civilization.core.values.id.TerrainDefinitionId
+import com.labs2077.civilization.core.values.id.UnitDefinitionId
 
 interface AssetProvider {
 
@@ -21,10 +21,10 @@ interface AssetProvider {
     fun uiFrames(id: String): Array<out TextureRegion>
 
     fun uiAnimation(
-    id: String,
-    duration: Float,
-    mode: Animation.PlayMode = Animation.PlayMode.LOOP,
-): Animation<TextureRegion>
+        id: String,
+        duration: Float,
+        mode: Animation.PlayMode = Animation.PlayMode.LOOP,
+    ): Animation<TextureRegion>
 
     fun sound(sound: SfxId): Sound
     val uiFont: BitmapFont

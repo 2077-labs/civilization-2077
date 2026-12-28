@@ -1,13 +1,12 @@
-
 package com.Labs2077.civgame.client.rendering
 
 import com.Labs2077.civgame.client.assets.AssetProvider
-import com.labs2077.civilization.core.models.TerrainDefinitionId
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.PolygonRegion
 import com.badlogic.gdx.graphics.g2d.PolygonSpriteBatch
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.math.Matrix4
+import com.labs2077.civilization.core.values.id.TerrainDefinitionId
 import kotlin.math.sqrt
 
 class HexMenuBackground(

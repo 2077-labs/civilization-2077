@@ -1,22 +1,22 @@
 package com.labs2077.civilization.engine.handlers.shared
 
 import com.labs2077.civilization.core.models.BuildingDefinition
-import com.labs2077.civilization.core.models.BuildingDefinitionId
 import com.labs2077.civilization.core.models.BuildingRuleset
 import com.labs2077.civilization.core.models.CityLevelDefinition
-import com.labs2077.civilization.core.models.CityLevelDefinitionId
 import com.labs2077.civilization.core.models.CityLevelRuleset
 import com.labs2077.civilization.core.models.Civilization
-import com.labs2077.civilization.core.models.Color
 import com.labs2077.civilization.core.models.Player
 import com.labs2077.civilization.core.models.Resources
 import com.labs2077.civilization.core.models.TerrainDefinition
-import com.labs2077.civilization.core.models.TerrainDefinitionId
 import com.labs2077.civilization.core.models.TerrainProduction
 import com.labs2077.civilization.core.models.TerrainRuleset
 import com.labs2077.civilization.core.models.UnitDefinition
-import com.labs2077.civilization.core.models.UnitDefinitionId
 import com.labs2077.civilization.core.models.UnitRuleset
+import com.labs2077.civilization.core.values.Color
+import com.labs2077.civilization.core.values.id.BuildingDefinitionId
+import com.labs2077.civilization.core.values.id.CityLevelDefinitionId
+import com.labs2077.civilization.core.values.id.TerrainDefinitionId
+import com.labs2077.civilization.core.values.id.UnitDefinitionId
 import com.labs2077.civilization.engine.Context
 import com.labs2077.civilization.engine.Rules
 

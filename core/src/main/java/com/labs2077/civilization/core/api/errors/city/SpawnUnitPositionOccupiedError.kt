@@ -2,8 +2,8 @@ package com.labs2077.civilization.core.api.errors.city
 
 import com.labs2077.civilization.core.models.Error
 import com.labs2077.civilization.core.models.Hexagon
-import com.labs2077.civilization.core.models.UnitDefinitionId
-import com.labs2077.civilization.core.models.UnitId
+import com.labs2077.civilization.core.values.id.UnitDefinitionId
+import com.labs2077.civilization.core.values.id.UnitId
 
 data class SpawnUnitPositionOccupiedError(
     val unitDefinitionId: UnitDefinitionId,

@@ -1,15 +1,6 @@
 package com.labs2077.civilization.core.models
 
-@JvmInline
-value class BuildingDefinitionId(
-    val value: String,
-) {
-    init {
-        require(value.isNotBlank()) {
-            "Identyfikator definicji budynku nie może być pusty."
-        }
-    }
-}
+import com.labs2077.civilization.core.values.id.BuildingDefinitionId
 
 data class BuildingDefinition(
     val id: BuildingDefinitionId,

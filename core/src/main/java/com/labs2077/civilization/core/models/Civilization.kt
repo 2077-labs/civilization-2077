@@ -7,12 +7,12 @@ import com.labs2077.civilization.core.api.events.LandOwnershipUpdatedEvent
 import com.labs2077.civilization.core.api.events.UnitConsumedEvent
 import com.labs2077.civilization.core.api.events.UnitDisbandedEvent
 import com.labs2077.civilization.core.api.events.UnitSpawnedEvent
+import com.labs2077.civilization.core.values.Color
+import com.labs2077.civilization.core.values.id.CityId
+import com.labs2077.civilization.core.values.id.CivilizationId
+import com.labs2077.civilization.core.values.id.UnitDefinitionId
+import com.labs2077.civilization.core.values.id.UnitId
 import kotlin.uuid.Uuid
-
-@JvmInline
-value class CivilizationId(
-    val value: Uuid,
-)
 
 class Civilization(
     val id: CivilizationId = CivilizationId(value = Uuid.random()),

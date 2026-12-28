@@ -1,6 +1,7 @@
 package com.labs2077.civilization.core.models
 
 import com.labs2077.civilization.core.polyfill.allUniqueBy
+import com.labs2077.civilization.core.values.id.BuildingDefinitionId
 
 // TODO: Zastanowić się, czy nie warto uprościć tego systemu - istnieje on tylko ze względu na pole radiacji i budynek deep-vault.
 //       Efektywnie jest to mechanizm ulepszeń terenu, tylko że wprowadzony na potrzeby budynków.

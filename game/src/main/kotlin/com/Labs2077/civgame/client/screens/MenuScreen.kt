@@ -266,7 +266,7 @@ class MenuScreen(
         val civilizations = (0 until settings.playerCount).map { playerIndex ->
             Civilization(
                 player = Player(),
-                color = com.labs2077.civilization.core.models.Color(
+                color = com.labs2077.civilization.core.values.Color(
                     colorSelection.selectedColor(playerIndex)
                 ),
                 cities = emptyList(),
@@ -302,10 +302,3 @@ class MenuScreen(
         switchTo(GameScreen(game, civilizations))
     }
 }
-
-
-
-
-
-
-

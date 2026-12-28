@@ -1,10 +1,10 @@
 package com.labs2077.civilization.core.views
 
 import com.labs2077.civilization.core.models.Civilization
-import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.CivilizationResources
-import com.labs2077.civilization.core.models.Color
-import com.labs2077.civilization.core.models.PlayerId
+import com.labs2077.civilization.core.values.Color
+import com.labs2077.civilization.core.values.id.CivilizationId
+import com.labs2077.civilization.core.values.id.PlayerId
 
 interface CivilizationView {
     val id: CivilizationId

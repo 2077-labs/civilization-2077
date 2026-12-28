@@ -1,8 +1,8 @@
 package com.Labs2077.civgame.client.decoration
 
 import com.labs2077.civilization.core.models.AbstractRuleset
-import com.labs2077.civilization.core.models.TerrainDefinitionId
 import com.labs2077.civilization.core.models.TerrainRuleset
+import com.labs2077.civilization.core.values.id.TerrainDefinitionId
 
 @JvmInline
 value class DecorationId(

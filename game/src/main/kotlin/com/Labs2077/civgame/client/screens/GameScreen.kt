@@ -42,14 +42,14 @@ import com.labs2077.civilization.core.models.City
 import com.labs2077.civilization.core.models.Civilization
 import com.labs2077.civilization.core.models.GameState
 import com.labs2077.civilization.core.models.Hexagon
-import com.labs2077.civilization.core.models.PlayerId
 import com.labs2077.civilization.core.models.TerrainMap
 import com.labs2077.civilization.core.models.Unit
 import com.labs2077.civilization.core.models.UnitAbility
-import com.labs2077.civilization.core.models.UnitDefinitionId
 import com.labs2077.civilization.core.services.map.EntropyMapGenerator
 import com.labs2077.civilization.core.services.map.MapGenerationConfig
 import com.labs2077.civilization.core.services.map.MapGenerator
+import com.labs2077.civilization.core.values.id.PlayerId
+import com.labs2077.civilization.core.values.id.UnitDefinitionId
 import com.labs2077.civilization.engine.Rules
 import com.labs2077.civilization.engine.createEngine
 import kotlinx.coroutines.CoroutineScope
@@ -236,13 +236,13 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             free.remove(second)
 
             return civilizations.zip(listOf(first, second)).map { (civ, pos) ->
-                    Unit(
-                        definition = combatDefinition,
-                        civilization = civ,
-                        position = pos,
-                        health = health,
-                    ).also(civ::add)
-                }
+                Unit(
+                    definition = combatDefinition,
+                    civilization = civ,
+                    position = pos,
+                    health = health,
+                ).also(civ::add)
+            }
         }
 
         val settlers = if (settlerDefinition != null) {
@@ -280,7 +280,9 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
                 tiles = worldTiles,
                 ruleset = game.decorationRuleset,
                 mapSeed = mapSeed,
-                suppressed = citySprites().map { it.tile }.toSet()), hexSize = hexSize)
+                suppressed = citySprites().map { it.tile }.toSet()
+            ), hexSize = hexSize
+        )
 
     /** Buduje listę [CitySprite] dla wszystkich miast cywilizacji przekazywaną do [WorldRenderer.renderWorldObjects]. */
     private fun citySprites(): List<CitySprite> = civilizations.flatMap { civ ->
@@ -321,8 +323,8 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         // Skoro jednostki zabite w wyniku operacji w silniku od razu znikają z listy jednostek
         // danej cywilizacji, to aby wyświetlać ich animacje śmierci korzystamy z snapshotów
         val phantomSprites = combatAnimator.phantomVisuals(liveIds).map { visual ->
-                visual.toSprite()
-            }
+            visual.toSprite()
+        }
 
         return liveSprites + phantomSprites
     }

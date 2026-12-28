@@ -2,10 +2,10 @@ package com.labs2077.civilization.core.views
 
 import com.labs2077.civilization.core.models.Building
 import com.labs2077.civilization.core.models.City
-import com.labs2077.civilization.core.models.CityId
 import com.labs2077.civilization.core.models.CityLevelDefinition
-import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.Hexagon
+import com.labs2077.civilization.core.values.id.CityId
+import com.labs2077.civilization.core.values.id.CivilizationId
 
 interface CityView {
     val id: CityId

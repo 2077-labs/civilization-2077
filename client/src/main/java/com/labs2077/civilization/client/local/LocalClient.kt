@@ -5,10 +5,10 @@ import com.labs2077.civilization.core.api.Command
 import com.labs2077.civilization.core.api.Engine
 import com.labs2077.civilization.core.api.Event
 import com.labs2077.civilization.core.common.Result
-import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.Error
-import com.labs2077.civilization.core.models.PlayerId
 import com.labs2077.civilization.core.api.Snapshot
+import com.labs2077.civilization.core.values.id.CivilizationId
+import com.labs2077.civilization.core.values.id.PlayerId
 import com.labs2077.civilization.core.views.StateView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.channels.BufferOverflow

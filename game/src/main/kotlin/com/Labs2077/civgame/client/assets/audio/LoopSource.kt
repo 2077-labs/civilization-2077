@@ -1,7 +1,7 @@
 package com.Labs2077.civgame.client.assets.audio
 
 import com.labs2077.civilization.core.models.Hexagon
-import com.labs2077.civilization.core.models.UnitId
+import com.labs2077.civilization.core.values.id.UnitId
 
 /**
  * Identyfikuje obiekt lub obszar będący źródłem zapętlonego dźwięku.

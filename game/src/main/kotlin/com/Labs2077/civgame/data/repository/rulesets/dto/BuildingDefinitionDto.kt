@@ -3,8 +3,8 @@
 package com.Labs2077.civgame.data.repository.rulesets.dto
 
 import com.labs2077.civilization.core.models.BuildingDefinition
-import com.labs2077.civilization.core.models.BuildingDefinitionId
 import com.labs2077.civilization.core.models.BuildingFeature
+import com.labs2077.civilization.core.values.id.BuildingDefinitionId
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

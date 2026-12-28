@@ -1,11 +1,11 @@
 package com.labs2077.civilization.engine.projection.world
 
 import com.labs2077.civilization.core.models.City
-import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.HexagonGrid
 import com.labs2077.civilization.core.models.Unit
 import com.labs2077.civilization.core.models.emptyHexagonGrid
 import com.labs2077.civilization.core.models.emptyMutableHexagonGrid
+import com.labs2077.civilization.core.values.id.CivilizationId
 import com.labs2077.civilization.core.views.CityView
 import com.labs2077.civilization.core.views.UnitView
 import com.labs2077.civilization.core.views.WorldTileView

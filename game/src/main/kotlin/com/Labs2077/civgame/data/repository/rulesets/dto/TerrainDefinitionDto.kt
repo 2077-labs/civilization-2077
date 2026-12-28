@@ -2,12 +2,12 @@
 
 package com.Labs2077.civgame.data.repository.rulesets.dto
 
-import com.labs2077.civilization.core.models.BuildingDefinitionId
 import com.labs2077.civilization.core.models.BuildingProductionModifier
 import com.labs2077.civilization.core.models.ProductionEffectMode
 import com.labs2077.civilization.core.models.TerrainDefinition
-import com.labs2077.civilization.core.models.TerrainDefinitionId
 import com.labs2077.civilization.core.models.TerrainProduction
+import com.labs2077.civilization.core.values.id.BuildingDefinitionId
+import com.labs2077.civilization.core.values.id.TerrainDefinitionId
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

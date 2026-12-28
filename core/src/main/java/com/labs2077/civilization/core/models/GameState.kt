@@ -1,8 +1,9 @@
 package com.labs2077.civilization.core.models
 
-import com.labs2077.civilization.core.api.Event
-import com.labs2077.civilization.core.api.events.turns.TurnEndedEvent
-import com.labs2077.civilization.core.api.events.turns.TurnStartedEvent
+import com.labs2077.civilization.core.values.id.CityId
+import com.labs2077.civilization.core.values.id.CivilizationId
+import com.labs2077.civilization.core.values.id.PlayerId
+import com.labs2077.civilization.core.values.id.UnitId
 
 class GameState(
     map: TerrainMap,

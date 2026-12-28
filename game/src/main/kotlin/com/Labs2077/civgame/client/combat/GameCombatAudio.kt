@@ -4,8 +4,8 @@ import com.Labs2077.civgame.client.assets.GameAssets
 import com.Labs2077.civgame.client.assets.audio.AudioCue
 import com.Labs2077.civgame.client.assets.audio.GameAudio
 import com.Labs2077.civgame.client.assets.audio.LoopSource
-import com.labs2077.civilization.core.models.UnitDefinitionId
-import com.labs2077.civilization.core.models.UnitId
+import com.labs2077.civilization.core.values.id.UnitDefinitionId
+import com.labs2077.civilization.core.values.id.UnitId
 
 /**
  * Domyślna implementacja [CombatAudioListener] spinająca zdarzenia [CombatAnimator] z [GameAudio].

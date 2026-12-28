@@ -19,7 +19,6 @@ import com.labs2077.civilization.core.api.events.attack.UnitDamagedEvent
 import com.labs2077.civilization.core.api.events.attack.UnitDestroyedEvent
 import com.labs2077.civilization.core.common.Result
 import com.labs2077.civilization.core.models.Civilization
-import com.labs2077.civilization.core.models.Color
 import com.labs2077.civilization.core.models.Error
 import com.labs2077.civilization.core.models.GameState
 import com.labs2077.civilization.core.models.Hexagon
@@ -28,13 +27,14 @@ import com.labs2077.civilization.core.models.Player
 import com.labs2077.civilization.core.models.Resources
 import com.labs2077.civilization.core.models.Terrain
 import com.labs2077.civilization.core.models.TerrainDefinition
-import com.labs2077.civilization.core.models.TerrainDefinitionId
 import com.labs2077.civilization.core.models.TerrainMap
 import com.labs2077.civilization.core.models.TerrainProduction
 import com.labs2077.civilization.core.models.Unit
 import com.labs2077.civilization.core.models.UnitAbility
 import com.labs2077.civilization.core.models.UnitDefinition
-import com.labs2077.civilization.core.models.UnitDefinitionId
+import com.labs2077.civilization.core.values.Color
+import com.labs2077.civilization.core.values.id.TerrainDefinitionId
+import com.labs2077.civilization.core.values.id.UnitDefinitionId
 import com.labs2077.civilization.engine.Context
 import com.labs2077.civilization.engine.combat.DamageCalculator
 import com.labs2077.civilization.engine.handlers.AttackUnitCommandHandler

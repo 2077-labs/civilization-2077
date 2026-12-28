@@ -2,10 +2,10 @@
 
 package com.Labs2077.civgame.data.repository.rulesets.dto
 
-import com.labs2077.civilization.core.models.BuildingDefinitionId
 import com.labs2077.civilization.core.models.UnitAbility
 import com.labs2077.civilization.core.models.UnitDefinition
-import com.labs2077.civilization.core.models.UnitDefinitionId
+import com.labs2077.civilization.core.values.id.BuildingDefinitionId
+import com.labs2077.civilization.core.values.id.UnitDefinitionId
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

@@ -1,5 +1,7 @@
 package com.labs2077.civilization.core.models
 
+import com.labs2077.civilization.core.values.id.CityLevelDefinitionId
+
 class CityLevelRuleset(definitions: List<CityLevelDefinition>) :
     AbstractRuleset<CityLevelDefinitionId, CityLevelDefinition>(
         definitions, keySelector = { it.id }) {

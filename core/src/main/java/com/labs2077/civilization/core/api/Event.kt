@@ -1,7 +1,7 @@
 package com.labs2077.civilization.core.api
 
-import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.Hexagon
+import com.labs2077.civilization.core.values.id.CivilizationId
 
 interface Event {
     val audience: Audience

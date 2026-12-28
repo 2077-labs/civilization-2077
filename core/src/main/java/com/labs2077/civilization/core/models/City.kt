@@ -5,13 +5,11 @@ import com.labs2077.civilization.core.api.events.BuildingConstructedEvent
 import com.labs2077.civilization.core.api.events.CityLevelUpEvent
 import com.labs2077.civilization.core.api.events.CityResourcesChangedEvent
 import com.labs2077.civilization.core.polyfill.derived
+import com.labs2077.civilization.core.values.id.BuildingDefinitionId
+import com.labs2077.civilization.core.values.id.BuildingId
+import com.labs2077.civilization.core.values.id.CityId
 import kotlin.properties.Delegates
 import kotlin.uuid.Uuid
-
-@JvmInline
-value class CityId(
-    val value: Uuid,
-)
 
 class City(
     val id: CityId = CityId(value = Uuid.random()),

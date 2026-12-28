@@ -15,7 +15,6 @@ import com.labs2077.civilization.core.api.events.CivilizationResourcesChangedEve
 import com.labs2077.civilization.core.common.Result
 import com.labs2077.civilization.core.models.Building
 import com.labs2077.civilization.core.models.BuildingDefinition
-import com.labs2077.civilization.core.models.BuildingDefinitionId
 import com.labs2077.civilization.core.models.City
 import com.labs2077.civilization.core.models.CityResources
 import com.labs2077.civilization.core.models.Civilization
@@ -27,6 +26,7 @@ import com.labs2077.civilization.core.models.HexagonGrid
 import com.labs2077.civilization.core.models.Resources
 import com.labs2077.civilization.core.models.Terrain
 import com.labs2077.civilization.core.models.TerrainMap
+import com.labs2077.civilization.core.values.id.BuildingDefinitionId
 import com.labs2077.civilization.engine.handlers.shared.Definitions
 import com.labs2077.civilization.engine.handlers.shared.createCivilization
 import com.labs2077.civilization.engine.handlers.shared.createContext

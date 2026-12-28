@@ -1,5 +1,7 @@
 package com.labs2077.civilization.core.models
 
+import com.labs2077.civilization.core.values.id.UnitDefinitionId
+
 /**
  * Ruleset przechowujący definicje rodzajów jednostek.
  */

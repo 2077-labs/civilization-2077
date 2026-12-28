@@ -13,11 +13,11 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.utils.Array
-import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.Hexagon
 import com.labs2077.civilization.core.models.Terrain
-import com.labs2077.civilization.core.models.TerrainDefinitionId
-import com.labs2077.civilization.core.models.UnitDefinitionId
+import com.labs2077.civilization.core.values.id.CivilizationId
+import com.labs2077.civilization.core.values.id.TerrainDefinitionId
+import com.labs2077.civilization.core.values.id.UnitDefinitionId
 import kotlin.math.sqrt
 
 class WorldRenderer(
@@ -202,7 +202,6 @@ class WorldRenderer(
                     }
 
 
-
                     // Rysowanie grafiki na ekranie
                     batch.draw(
                         hexMask,
@@ -215,7 +214,6 @@ class WorldRenderer(
 
                     batch.setColor(Color.WHITE)
                 }
-
 
 
                 // Opróżnienie bufora przed zmianą zmiennych uniform shadera dla kolejnego rodzaju terenu
@@ -294,7 +292,7 @@ class WorldRenderer(
         val targetDigitHeight = radius * CITY_LEVEL_DIGIT_HEIGHT_RATIO
         val fontScale = targetDigitHeight / font.data.capHeight
         font.data.setScale(fontScale)
-            font.setColor(Color.WHITE)
+        font.setColor(Color.WHITE)
         // Wyłączamy zaokrąglanie pozycji glifów do liczb całkowitych - rysujemy w świecie
         // gry (camera.combined).
         // useIntegerPositions = true potrafi przy małej skali skolapsować szerokość
@@ -399,6 +397,7 @@ class WorldRenderer(
             cityBadgeRenderer.end()
         }
     }
+
     /**
      * Rysuje unoszące się wartości obrażeń (np. `-10`) w przestrzeni świata gry.
      *
@@ -486,7 +485,6 @@ class WorldRenderer(
         // Sortujemy jednostki od najwyższego Y (najdalej od kamery), aby scalić je z dekoracjami.
         val sorted = units.sortedByDescending { it.y }
         var next = 0
-
 
 
         fun drawUnit(u: UnitSprite) {

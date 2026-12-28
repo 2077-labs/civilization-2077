@@ -27,7 +27,7 @@ import com.labs2077.civilization.core.models.Terrain
 import com.labs2077.civilization.core.models.TerrainMap
 import com.labs2077.civilization.core.models.Unit
 import com.labs2077.civilization.core.models.UnitDefinition
-import com.labs2077.civilization.core.models.UnitDefinitionId
+import com.labs2077.civilization.core.values.id.UnitDefinitionId
 import com.labs2077.civilization.engine.handlers.shared.Definitions
 import com.labs2077.civilization.engine.handlers.shared.createCivilization
 import com.labs2077.civilization.engine.handlers.shared.createContext

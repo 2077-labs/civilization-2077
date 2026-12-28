@@ -4,9 +4,9 @@ import com.labs2077.civilization.core.models.Hexagon
 import com.labs2077.civilization.core.models.HexagonGrid
 import com.labs2077.civilization.core.models.Terrain
 import com.labs2077.civilization.core.models.TerrainDefinition
-import com.labs2077.civilization.core.models.TerrainDefinitionId
 import com.labs2077.civilization.core.models.TerrainMap
 import com.labs2077.civilization.core.models.TerrainRuleset
+import com.labs2077.civilization.core.values.id.TerrainDefinitionId
 import kotlin.math.sqrt
 import kotlin.random.Random
 

@@ -2,9 +2,9 @@ package com.Labs2077.civgame.client.rendering
 
 import com.Labs2077.civgame.client.units.UnitAnimation
 import com.labs2077.civilization.core.models.City
-import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.Hexagon
-import com.labs2077.civilization.core.models.UnitDefinitionId
+import com.labs2077.civilization.core.values.id.CivilizationId
+import com.labs2077.civilization.core.values.id.UnitDefinitionId
 
 /**
  * Jednostka w pozycji świata, która podczas ruchu może znajdować się między kafelkami.

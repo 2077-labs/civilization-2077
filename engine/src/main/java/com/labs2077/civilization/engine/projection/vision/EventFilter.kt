@@ -1,8 +1,8 @@
 package com.labs2077.civilization.engine.projection.vision
 
 import com.labs2077.civilization.core.api.Event
-import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.Hexagon
+import com.labs2077.civilization.core.values.id.CivilizationId
 
 class EventFilter(private val viewer: CivilizationId) {
 

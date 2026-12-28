@@ -7,7 +7,7 @@ import com.badlogic.gdx.graphics.g2d.TextureAtlas
 import com.badlogic.gdx.utils.Array
 import com.badlogic.gdx.utils.Disposable
 import com.labs2077.civilization.core.models.Civilization
-import com.labs2077.civilization.core.models.CivilizationId
+import com.labs2077.civilization.core.values.id.CivilizationId
 
 // Dla każdego gracza przetrzymywany jest osobny wypiekany atlas jednostek (i miast). Jest to realnie kopia bazowego
 // atlasu, w której zarezerwowane kolory magenty są zamieniane na kolor gracza:

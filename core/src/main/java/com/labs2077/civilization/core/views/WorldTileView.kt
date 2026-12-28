@@ -1,8 +1,8 @@
 package com.labs2077.civilization.core.views
 
-import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.Hexagon
 import com.labs2077.civilization.core.models.Terrain
+import com.labs2077.civilization.core.values.id.CivilizationId
 
 sealed interface WorldTileView {
     data class Unexplored(

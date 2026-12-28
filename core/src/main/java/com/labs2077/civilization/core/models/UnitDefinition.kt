@@ -1,15 +1,7 @@
 package com.labs2077.civilization.core.models
 
-@JvmInline
-value class UnitDefinitionId(
-    val value: String,
-) {
-    init {
-        require(value.isNotBlank()) {
-            "Identyfikator definicji jednostki nie może być pusty."
-        }
-    }
-}
+import com.labs2077.civilization.core.values.id.BuildingDefinitionId
+import com.labs2077.civilization.core.values.id.UnitDefinitionId
 
 data class UnitDefinition(
     val id: UnitDefinitionId,

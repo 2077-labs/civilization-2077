@@ -3,7 +3,7 @@
 package com.Labs2077.civgame.data.repository.rulesets.dto
 
 import com.labs2077.civilization.core.models.CityLevelDefinition
-import com.labs2077.civilization.core.models.CityLevelDefinitionId
+import com.labs2077.civilization.core.values.id.CityLevelDefinitionId
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

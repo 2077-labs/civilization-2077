@@ -3,7 +3,7 @@ package com.labs2077.civilization.engine.combat
 import com.labs2077.civilization.core.models.Resources
 import com.labs2077.civilization.core.models.UnitAbility
 import com.labs2077.civilization.core.models.UnitDefinition
-import com.labs2077.civilization.core.models.UnitDefinitionId
+import com.labs2077.civilization.core.values.id.UnitDefinitionId
 import org.junit.jupiter.api.Assertions
 import org.junit.jupiter.api.Test
 

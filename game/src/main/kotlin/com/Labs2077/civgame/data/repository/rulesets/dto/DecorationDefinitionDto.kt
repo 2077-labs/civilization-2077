@@ -5,7 +5,7 @@ package com.Labs2077.civgame.data.repository.rulesets.dto
 import com.Labs2077.civgame.client.decoration.DecorationId
 import com.Labs2077.civgame.client.decoration.DecorationRule
 import com.Labs2077.civgame.client.decoration.TerrainDecorations
-import com.labs2077.civilization.core.models.TerrainDefinitionId
+import com.labs2077.civilization.core.values.id.TerrainDefinitionId
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

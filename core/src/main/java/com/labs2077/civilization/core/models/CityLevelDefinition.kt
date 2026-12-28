@@ -1,15 +1,6 @@
 package com.labs2077.civilization.core.models
 
-@JvmInline
-value class CityLevelDefinitionId(
-    val value: String,
-) {
-    init {
-        require(value.isNotBlank()) {
-            "Identyfikator definicji poziomu miasta nie może być pusty."
-        }
-    }
-}
+import com.labs2077.civilization.core.values.id.CityLevelDefinitionId
 
 /**
  * Definicja poziomu miasta.

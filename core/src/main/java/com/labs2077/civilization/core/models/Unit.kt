@@ -7,13 +7,10 @@ import com.labs2077.civilization.core.api.events.UnitMovementUpdatedEvent
 import com.labs2077.civilization.core.api.events.UnitRefreshedEvent
 import com.labs2077.civilization.core.api.events.attack.UnitDamagedEvent
 import com.labs2077.civilization.core.polyfill.derived
+import com.labs2077.civilization.core.values.id.CivilizationId
+import com.labs2077.civilization.core.values.id.UnitId
 import kotlin.properties.Delegates
 import kotlin.uuid.Uuid
-
-@JvmInline
-value class UnitId(
-    val value: Uuid,
-)
 
 class Unit(
     val id: UnitId = UnitId(value = Uuid.random()),

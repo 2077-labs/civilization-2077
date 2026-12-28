@@ -9,9 +9,9 @@ import com.labs2077.civilization.core.api.events.attack.UnitAttackedEvent
 import com.labs2077.civilization.core.api.events.attack.UnitCounterAttackedEvent
 import com.labs2077.civilization.core.api.events.attack.UnitDamagedEvent
 import com.labs2077.civilization.core.api.events.attack.UnitDestroyedEvent
-import com.labs2077.civilization.core.models.CivilizationId
-import com.labs2077.civilization.core.models.UnitDefinitionId
-import com.labs2077.civilization.core.models.UnitId
+import com.labs2077.civilization.core.values.id.CivilizationId
+import com.labs2077.civilization.core.values.id.UnitDefinitionId
+import com.labs2077.civilization.core.values.id.UnitId
 
 /** Zrzut danych jednostki sprzed mutacji stanu przez silnik. */
 data class CombatUnitSnapshot(

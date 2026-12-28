@@ -1,11 +1,11 @@
 package com.labs2077.civilization.core.views
 
-import com.labs2077.civilization.core.models.CityId
-import com.labs2077.civilization.core.models.CivilizationId
 import com.labs2077.civilization.core.models.GameState
 import com.labs2077.civilization.core.models.HexagonGrid
-import com.labs2077.civilization.core.models.PlayerId
-import com.labs2077.civilization.core.models.UnitId
+import com.labs2077.civilization.core.values.id.CityId
+import com.labs2077.civilization.core.values.id.CivilizationId
+import com.labs2077.civilization.core.values.id.PlayerId
+import com.labs2077.civilization.core.values.id.UnitId
 
 private typealias WorldView = HexagonGrid<WorldTileView>
 
