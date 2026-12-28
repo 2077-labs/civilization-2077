@@ -15,6 +15,7 @@ dependencies {
 
   // libKTX - zarządzanie aplikacją i ekranami
   api "io.github.quillraven.libktx:ktx-app:$ktxVersion"
+  implementation "io.github.quillraven.libktx:ktx-async:$ktxVersion"
 
   implementation "org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0"
   testImplementation "junit:junit:4.13.2"

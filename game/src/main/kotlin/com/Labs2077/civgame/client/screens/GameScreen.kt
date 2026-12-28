@@ -7,7 +7,8 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
-import com.labs2077.civilization.core.api.Client
+import kotlinx.coroutines.CoroutineScope
+import ktx.async.RenderingScope
 
 //package com.Labs2077.civgame.client.screens
 //
@@ -80,7 +81,8 @@ import com.labs2077.civilization.core.api.Client
  * aby odpowiednio obsługiwać walkę w UI przy ataku naszej jednostki przez AI (taki cache mógłby być aktualizowany
  * po UnitSpawnedEvnet i UnitMovedEvent)
  */
-class GameScreen(game: CivilizationGame/*, private val client: Client*/) : UiScreen(game) {
+class GameScreen(game: CivilizationGame/*, private val client: Client*/) : //
+    UiScreen(game), CoroutineScope by RenderingScope() {
 
     private lateinit var endTurnAnimation: Animation<TextureRegion>
 

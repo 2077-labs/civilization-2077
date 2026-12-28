@@ -5,6 +5,7 @@ import com.Labs2077.civgame.client.assets.audio.GameAudio
 import com.Labs2077.civgame.client.screens.MenuLoadingScreen
 import com.badlogic.gdx.Game
 import com.badlogic.gdx.Gdx
+import ktx.async.KtxAsync
 
 class CivilizationGame : Game() {
 
@@ -15,6 +16,8 @@ class CivilizationGame : Game() {
         private set
 
     override fun create() {
+        KtxAsync.initiate()
+
         assets = GameAssets()
         audio = GameAudio(assets::sound)
 
