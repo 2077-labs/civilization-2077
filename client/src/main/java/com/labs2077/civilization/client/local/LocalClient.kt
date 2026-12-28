@@ -4,9 +4,9 @@ import com.labs2077.civilization.core.api.Client
 import com.labs2077.civilization.core.api.Command
 import com.labs2077.civilization.core.api.Engine
 import com.labs2077.civilization.core.api.Event
+import com.labs2077.civilization.core.api.Snapshot
 import com.labs2077.civilization.core.common.Result
 import com.labs2077.civilization.core.models.Error
-import com.labs2077.civilization.core.api.Snapshot
 import com.labs2077.civilization.core.values.id.CivilizationId
 import com.labs2077.civilization.core.values.id.PlayerId
 import com.labs2077.civilization.core.views.StateView
@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 
 class LocalClient(
-    val playerId: PlayerId,
+    override val playerId: PlayerId,
     private val engine: Engine,
     scope: CoroutineScope,
 ) : Client {
