@@ -14,10 +14,11 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.utils.Array
 import com.labs2077.civilization.core.models.Hexagon
-import com.labs2077.civilization.core.models.Terrain
+import com.labs2077.civilization.core.models.HexagonGrid
 import com.labs2077.civilization.core.values.id.CivilizationId
 import com.labs2077.civilization.core.values.id.TerrainDefinitionId
 import com.labs2077.civilization.core.values.id.UnitDefinitionId
+import com.labs2077.civilization.core.views.WorldTileView
 import kotlin.math.sqrt
 
 class WorldRenderer(
@@ -50,7 +51,8 @@ class WorldRenderer(
     private val cityAnimations = mutableMapOf<Pair<CivilizationId, Int>, Animation<TextureRegion>>()
 
     // Bufor do grupowania widocznych kafelków według typu terenu, żeby ograniczyć liczbę flushy.
-    private val visibleTilesByTerrain = mutableMapOf<TerrainDefinitionId, MutableList<Terrain>>()
+    private val visibleTilesByTerrain =
+        mutableMapOf<TerrainDefinitionId, MutableList<WorldTileView>>()
 
     private companion object {
         const val TILE_TEXTURE_WIDTH_PX = 128f
@@ -85,25 +87,23 @@ class WorldRenderer(
      * Rysuje na ekranie wszystkie widoczne kafelki
      * @param tiles zbiór kafelków
      * @param camera kamera, która wyświetli widoczne kafelki
-     * @param hexSize promień heksagonu (odległość od środka do wierzchołka)
+     * @param hexagonSize promień heksagonu (odległość od środka do wierzchołka)
      *                wyrażony w jednostkach świata gry.
      */
     fun renderTiles(
-        tiles: Iterable<Terrain>,
+        world: HexagonGrid<WorldTileView>,
         camera: GameCamera,
-        hexSize: Float,
-        visibilityOf: (Hexagon) -> TileVisibilityState = {
-            TileVisibilityState.VISIBLE
-        }
+        hexagonSize: Float,
     ) {
         // Promień hexa nie może być mniejszy lub równy 0
-        require(hexSize > 0f)
+        require(hexagonSize > 0f)
 
-        val sqrtOfThree = sqrt(3f)
-        val tileWidth = sqrtOfThree * hexSize
-        val tileHeight = 2f * hexSize
+        val tileWidth = sqrt(3f) * hexagonSize
+        val tileHeight = 2f * hexagonSize
         val pixelScale = tileWidth / TILE_TEXTURE_WIDTH_PX
 
+        // TODO: To można by było wystawić przez kamerę jako bounding box (Delegates.derived)
+        //       i potem isVisible() zrobić jako funkcję pomocniczą na kafelku (extension w tej klasie).
         /*
             Oblicza połowę szerokości i wysokości obszaru,
             który aktualnie obejmuje kamera, uwzględniając jej przybliżenie
@@ -126,8 +126,14 @@ class WorldRenderer(
 
         // Zbieramy wyłącznie widoczne kafleki i grupujemy je według typu terenu.
         // Zbieramy kafelki widoczne na ekranie i wcześniej odkryte.
-        for (tile in tiles) {
-            val center = axialToWorld(tile.position, hexSize, worldPosition)
+        for (tile in world) {
+            val position = when (tile) {
+                is WorldTileView.Unexplored -> continue
+                is WorldTileView.Explored -> tile.position
+                is WorldTileView.Visible -> tile.position
+            }
+
+            val center = axialToWorld(position, hexagonSize, worldPosition)
 
             if (!isVisible(
                     center.x,
@@ -141,19 +147,13 @@ class WorldRenderer(
                 )
             ) continue
 
-            when (visibilityOf(tile.position)) {
-                TileVisibilityState.VISIBLE ->
-                    batch.setColor(Color.WHITE)
-
-                TileVisibilityState.EXPLORED ->
-                    batch.setColor(0.35f, 0.38f, 0.45f, 1f)
-
-                TileVisibilityState.UNEXPLORED ->
-                    batch.setColor(0.12f, 0.15f, 0.22f, 1f)
+            val definition = when (tile) {
+                is WorldTileView.Explored -> tile.terrain.definition
+                is WorldTileView.Visible -> tile.terrain.definition
             }
 
             visibleTilesByTerrain
-                .getOrPut(tile.definition.id) { mutableListOf() }
+                .getOrPut(definition.id) { mutableListOf() }
                 .add(tile)
         }
 
@@ -187,20 +187,19 @@ class WorldRenderer(
                 terrainShader.setRegion(region, patternWorldWidth, patternWorldHeight)
 
                 for (tile in groupTiles) {
-                    // Zamiana współrzędnych heksa z axial na pozycję świata
-                    val center = axialToWorld(tile.position, hexSize, worldPosition)
-
-                    when (visibilityOf(tile.position)) {
-                        TileVisibilityState.VISIBLE ->
-                            batch.setColor(Color.WHITE)
-
-                        TileVisibilityState.EXPLORED ->
-                            batch.setColor(0.35f, 0.38f, 0.45f, 1f)
-
-                        TileVisibilityState.UNEXPLORED ->
-                            batch.setColor(0.12f, 0.15f, 0.22f, 1f)
+                    val position = when (tile) {
+                        is WorldTileView.Unexplored -> continue
+                        is WorldTileView.Explored -> tile.position
+                        is WorldTileView.Visible -> tile.position
                     }
 
+                    // Zamiana współrzędnych heksa z axial na pozycję świata
+                    val center = axialToWorld(position, hexagonSize, worldPosition)
+
+                    when (tile) {
+                        is WorldTileView.Explored -> batch.setColor(0.35f, 0.38f, 0.45f, 1f)
+                        is WorldTileView.Visible -> batch.setColor(Color.WHITE)
+                    }
 
                     // Rysowanie grafiki na ekranie
                     batch.draw(
@@ -211,10 +210,8 @@ class WorldRenderer(
                         drawH
                     )
 
-
                     batch.setColor(Color.WHITE)
                 }
-
 
                 // Opróżnienie bufora przed zmianą zmiennych uniform shadera dla kolejnego rodzaju terenu
                 batch.flush()
@@ -228,7 +225,6 @@ class WorldRenderer(
             batch.shader = null
         }
     }
-
 
     private fun renderCityLevelBadges(
         cities: List<CitySprite>,

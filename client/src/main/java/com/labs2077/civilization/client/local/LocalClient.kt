@@ -23,11 +23,11 @@ class LocalClient(
     scope: CoroutineScope,
 ) : Client {
 
-    private val _civilizationId: CivilizationId
-
     private val _updates = MutableSharedFlow<Snapshot>(
         replay = 1, extraBufferCapacity = 1024, onBufferOverflow = BufferOverflow.SUSPEND,
     )
+
+    override val civilizationId: CivilizationId
 
     override val state2 = engine.state2
 
@@ -37,7 +37,7 @@ class LocalClient(
     init {
         val (civilizationId, subscription) = engine.subscribe(playerId)
 
-        _civilizationId = civilizationId
+        this.civilizationId = civilizationId
 
         scope.launch {
             subscription.collect { snapshot ->
@@ -47,6 +47,6 @@ class LocalClient(
     }
 
     override fun dispatch(command: Command): Result<List<Event>, Error> {
-        return engine.dispatch(_civilizationId, command)
+        return engine.dispatch(civilizationId, command)
     }
 }

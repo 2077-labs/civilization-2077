@@ -12,6 +12,7 @@ interface UnitView {
     val civilizationId: CivilizationId
     val position: Hexagon
     val health: Int
+    val isAlive: Boolean
 }
 
 data class SimpleUnitView(
@@ -20,6 +21,7 @@ data class SimpleUnitView(
     override val civilizationId: CivilizationId,
     override val position: Hexagon,
     override val health: Int,
+    override val isAlive: Boolean,
 ) : UnitView
 
 fun Unit.toSimpleView() = SimpleUnitView(
@@ -28,6 +30,7 @@ fun Unit.toSimpleView() = SimpleUnitView(
     civilizationId = civilization.id,
     position = position,
     health = health,
+    isAlive = isAlive,
 )
 
 data class DetailedUnitView(
@@ -36,6 +39,7 @@ data class DetailedUnitView(
     override val civilizationId: CivilizationId,
     override val position: Hexagon,
     override val health: Int,
+    override val isAlive: Boolean,
     val movementPoints: Int,
 ) : UnitView
 
@@ -46,4 +50,5 @@ fun Unit.toDetailedView() = DetailedUnitView(
     position = position,
     health = health,
     movementPoints = movement,
+    isAlive = isAlive,
 )

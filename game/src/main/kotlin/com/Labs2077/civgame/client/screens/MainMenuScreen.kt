@@ -1,11 +1,12 @@
 package com.Labs2077.civgame.client.screens
 
-import GameScreen
 import com.Labs2077.civgame.CivilizationGame
+import com.Labs2077.civgame.client.decoration.DecorationRuleset
 import com.Labs2077.civgame.client.rendering.HexMenuBackground
 import com.Labs2077.civgame.client.ui.UiScreen
 import com.Labs2077.civgame.data.repository.rulesets.BuildingDefinitionGdxFilesRepository
 import com.Labs2077.civgame.data.repository.rulesets.CityLevelDefinitionGdxFilesRepository
+import com.Labs2077.civgame.data.repository.rulesets.DecorationDefinitionGdxFilesRepository
 import com.Labs2077.civgame.data.repository.rulesets.TerrainDefinitionGdxFilesRepository
 import com.Labs2077.civgame.data.repository.rulesets.UnitDefinitionGdxFilesRepository
 import com.badlogic.gdx.Gdx
@@ -26,6 +27,7 @@ import com.labs2077.civilization.core.models.UnitAbility
 import com.labs2077.civilization.core.models.UnitRuleset
 import com.labs2077.civilization.core.services.map.EntropyMapGenerator
 import com.labs2077.civilization.core.services.map.MapGenerationConfig
+import com.labs2077.civilization.core.views.toSimpleView
 import com.labs2077.civilization.engine.Rules
 import com.labs2077.civilization.engine.createEngine
 import ktx.async.KtxAsync
@@ -115,11 +117,13 @@ class MainMenuScreen(game: CivilizationGame) : UiScreen(game) {
         val cityLevelRepository = CityLevelDefinitionGdxFilesRepository("rules/city_levels.json")
         val unitRepository = UnitDefinitionGdxFilesRepository("rules/units.json")
         val terrainRepository = TerrainDefinitionGdxFilesRepository("rules/terrains.json")
+        val decorationRepository = DecorationDefinitionGdxFilesRepository("rules/decorations.json")
 
         val buildingRuleset = BuildingRuleset(buildingRepository.getAll())
         val cityLevelRuleset = CityLevelRuleset(cityLevelRepository.getAll())
         val unitRuleset = UnitRuleset(unitRepository.getAll())
         val terrainRuleset = TerrainRuleset(terrainRepository.getAll())
+        val decorationRuleset = DecorationRuleset(decorationRepository.getAll())
 
         val rules = Rules(
             buildingRuleset = buildingRuleset,
@@ -182,7 +186,9 @@ class MainMenuScreen(game: CivilizationGame) : UiScreen(game) {
         val engine = createEngine(rules, state)
         val client = LocalClient(currentPlayerId, engine, KtxAsync)
 
-        switchTo(GameScreen(game, client))
+        game.assets.startGame(civilizations.map { it.toSimpleView() })
+
+        switchTo(GameScreen(game, client, decorationRuleset, 42))
     }
 
     private fun openGameListScreen() {

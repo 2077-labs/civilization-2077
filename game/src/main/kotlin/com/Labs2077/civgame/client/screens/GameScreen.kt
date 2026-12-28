@@ -1,5 +1,19 @@
+package com.Labs2077.civgame.client.screens
+
 import com.Labs2077.civgame.CivilizationGame
+import com.Labs2077.civgame.client.combat.CombatAnimator
+import com.Labs2077.civgame.client.combat.GameCombatAudio
+import com.Labs2077.civgame.client.combat.toSprite
+import com.Labs2077.civgame.client.decoration.DecorationPlanner
+import com.Labs2077.civgame.client.decoration.DecorationRuleset
+import com.Labs2077.civgame.client.rendering.CitySprite
+import com.Labs2077.civgame.client.rendering.DecorationLayer
+import com.Labs2077.civgame.client.rendering.HexLayout
+import com.Labs2077.civgame.client.rendering.UnitSprite
+import com.Labs2077.civgame.client.rendering.WorldRenderer
+import com.Labs2077.civgame.client.rendering.camera.GameCamera
 import com.Labs2077.civgame.client.ui.UiScreen
+import com.Labs2077.civgame.client.units.UnitAnimation
 import com.badlogic.gdx.graphics.g2d.Animation
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.scenes.scene2d.ui.ImageButton
@@ -8,69 +22,10 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
 import com.labs2077.civilization.core.api.Client
+import com.labs2077.civilization.core.views.DetailedUnitView
+import com.labs2077.civilization.core.views.WorldTileView
 import kotlinx.coroutines.CoroutineScope
 import ktx.async.RenderingScope
-
-//package com.Labs2077.civgame.client.screens
-//
-//import com.Labs2077.civgame.CivGame
-//import com.Labs2077.civgame.client.assets.audio.AudioCue
-//import com.Labs2077.civgame.client.assets.audio.GameAudio
-//import com.Labs2077.civgame.client.combat.CombatAnimator
-//import com.Labs2077.civgame.client.combat.GameCombatAudio
-//import com.Labs2077.civgame.client.combat.toCombatSnapshot
-//import com.Labs2077.civgame.client.combat.toSprite
-//import com.Labs2077.civgame.client.decoration.DecorationPlanner
-//import com.Labs2077.civgame.client.input.MapInputController
-//import com.Labs2077.civgame.client.rendering.CitySprite
-//import com.Labs2077.civgame.client.rendering.DecorationLayer
-//import com.Labs2077.civgame.client.rendering.HexLayout
-//import com.Labs2077.civgame.client.rendering.TileVisibilityState
-//import com.Labs2077.civgame.client.rendering.UnitSprite
-//import com.Labs2077.civgame.client.rendering.WorldRenderer
-//import com.Labs2077.civgame.client.rendering.camera.GameCamera
-//import com.Labs2077.civgame.client.ui.UiScreen
-//import com.Labs2077.civgame.client.ui.city.CityWindow
-//import com.Labs2077.civgame.client.ui.city.CityWindowModel
-//import com.Labs2077.civgame.client.ui.hud.BottomBarModel
-//import com.Labs2077.civgame.client.ui.hud.BottomHudBar
-//import com.Labs2077.civgame.client.ui.hud.UnitAction
-//import com.Labs2077.civgame.client.units.UnitAnimation
-//import com.badlogic.gdx.graphics.g2d.Animation
-//import com.badlogic.gdx.graphics.g2d.TextureRegion
-//import com.badlogic.gdx.math.Vector2
-//import com.badlogic.gdx.math.Vector3
-//import com.badlogic.gdx.scenes.scene2d.ui.ImageButton
-//import com.badlogic.gdx.scenes.scene2d.ui.Label
-//import com.badlogic.gdx.scenes.scene2d.ui.Table
-//import com.badlogic.gdx.scenes.scene2d.ui.TextButton
-//import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
-//import com.labs2077.civilization.client.local.LocalClient
-//import com.labs2077.civilization.core.api.Client
-//import com.labs2077.civilization.core.api.commands.AttackUnitCommand
-//import com.labs2077.civilization.core.api.commands.FoundCityCommand
-//import com.labs2077.civilization.core.api.commands.MoveUnitCommand
-//import com.labs2077.civilization.core.common.Result
-//import com.labs2077.civilization.core.models.City
-//import com.labs2077.civilization.core.models.Civilization
-//import com.labs2077.civilization.core.models.GameState
-//import com.labs2077.civilization.core.models.Hexagon
-//import com.labs2077.civilization.core.models.TerrainMap
-//import com.labs2077.civilization.core.models.Unit
-//import com.labs2077.civilization.core.models.UnitAbility
-//import com.labs2077.civilization.core.services.map.EntropyMapGenerator
-//import com.labs2077.civilization.core.services.map.MapGenerationConfig
-//import com.labs2077.civilization.core.services.map.MapGenerator
-//import com.labs2077.civilization.core.values.id.PlayerId
-//import com.labs2077.civilization.core.values.id.UnitDefinitionId
-//import com.labs2077.civilization.core.views.toDetailedView
-//import com.labs2077.civilization.core.views.toSimpleView
-//import com.labs2077.civilization.engine.Rules
-//import com.labs2077.civilization.engine.createEngine
-//import kotlinx.coroutines.CoroutineScope
-//import kotlinx.coroutines.Dispatchers
-//import kotlinx.coroutines.SupervisorJob
-//import kotlinx.coroutines.launch
 
 /**
  * Ekran rozgrywki wyświetlający siatkę heksagonalną z losowymi skupiskami terenów,
@@ -82,8 +37,61 @@ import ktx.async.RenderingScope
  * aby odpowiednio obsługiwać walkę w UI przy ataku naszej jednostki przez AI (taki cache mógłby być aktualizowany
  * po UnitSpawnedEvnet i UnitMovedEvent)
  */
-class GameScreen(game: CivilizationGame, private val client: Client) : //
-    UiScreen(game), CoroutineScope by RenderingScope() {
+class GameScreen(
+    game: CivilizationGame,
+    private val client: Client,
+    private val decorationRuleset: DecorationRuleset, // FIXME: Jeżeli dekoracje nie istnieją dla silnika, to nie ma innej opcji niż przekazanie tu tego żywcem.
+    private val worldSeed: Long, // Na potrzeby dekoracji, może w przyszłości jakoś wrzucić w client.state.world?
+) : UiScreen(game), CoroutineScope by RenderingScope() {
+
+    companion object {
+        /** Promień heksagonu (odległość od środka do wierzchołka) w jednostkach świata gry. */
+        private const val HEXAGON_SIZE = 3f
+    }
+
+    /** Całkowity czas działania ekranu w sekundach — służy do wybierania klatek animacji. */
+    private var time = 0f
+
+    /** Jednostka aktualnie zaznaczona przez gracza. */
+    private var selectedUnit: DetailedUnitView? = null
+
+    private val camera = GameCamera(viewportWidth = 40f, viewportHeight = 22.5f)
+
+    init {
+        // Każdy gracz na start otrzymuje jedną jednostkę.
+        val unit = client.state.units.values.first { unit ->
+            unit.civilizationId == client.civilizationId
+        }
+
+        val position = HexLayout.axialToWorld(unit.position, HEXAGON_SIZE)
+
+        camera.moveTo(position.x, position.y)
+        camera.changeZoom(1.4f)
+    }
+
+    /** Posortowana warstwa dekoracji; przebudowywana wyłącznie przy zmianie mapy lub seeda, nie w render(). */
+    private var decorationSprites = buildDecorations()
+
+    /**
+     * Odpowiada za wizualizację walki między jednostkami, w tym animacje ataku i obrażeń, ale też
+     * śmierć, co przez naturę komend wykonywanych w silniku gry od razu by całkowicie usunęło jednostkę
+     * z mapy, a my chcemy, aby jednostka zniknęła dopiero po zakończeniu animacji śmierci.
+     */
+    private val combatAnimator = CombatAnimator(
+        attackDurationOf = { civilizationId, unitTypeId ->
+            game.assets.unitAnimationDuration(civilizationId, unitTypeId, UnitAnimation.ATTACK.id)
+        },
+        audioListener = GameCombatAudio(
+            audio = game.audio, assets = game.assets
+        ),
+        onSequenceFinished = {
+            refreshHud()
+        },
+    )
+
+    private val worldRenderer = WorldRenderer(game.assets)
+
+    private lateinit var turnLabel: Label
 
     private lateinit var endTurnAnimation: Animation<TextureRegion>
 
@@ -110,6 +118,7 @@ class GameScreen(game: CivilizationGame, private val client: Client) : //
             add(menuButton)
             add(turnLabel).padLeft(20f)
         }
+        this.turnLabel = turnLabel
 
         return panel
     }
@@ -159,46 +168,142 @@ class GameScreen(game: CivilizationGame, private val client: Client) : //
     private fun onEndTurnClicked() {
         // TODO
     }
+
+    override fun onResume() {
+        // Po utracie kontekstu OpenGL atlasy są odbudowywane, więc czyścimy cache animacji w rendererze.
+        worldRenderer.onAssetsRebuilt()
+    }
+
+    /**
+     * Planuje rozmieszczenie dekoracji dla aktualnej mapy i zamienia plan na listę posortowaną
+     * algorytmem malarza (od tyłu do przodu). Pola zajęte przez miasta są pomijane.
+     */
+    private fun buildDecorations() = DecorationLayer.build(
+        plan = DecorationPlanner.planMap(
+            tiles = client.state.world.mapNotNull { tile ->
+                when (tile) {
+                    is WorldTileView.Unexplored -> null
+                    is WorldTileView.Explored -> tile.terrain
+                    is WorldTileView.Visible -> tile.terrain
+                }
+            },
+            ruleset = decorationRuleset,
+            mapSeed = worldSeed,
+            suppressed = citySprites().map { it.tile }.toSet(),
+        ),
+        hexSize = HEXAGON_SIZE,
+    )
+
+    /** Aktualizuje elementy HUD po zmianie stanu gry. */
+    private fun refreshHud() {
+        // Sprawdzamy także obecność na liście cywilizacji.
+        // FIXME: Może lepiej ten warunek sprawdzić przy wybieraniu unita?
+        val unit = selectedUnit?.takeIf { it.isAlive }
+
+        if (unit != null) {
+            // TODO
+//            bottomBar.showUnit(
+//                unit.toDetailedView(), bottomBarModel.actionsFor(unit.toDetailedView())
+//            )
+        } else {
+            // TODO
+            selectedUnit = null
+//            bottomBar.clearUnit()
+        }
+    }
+
+    override fun drawBackground(delta: Float) {
+        renderWorld()
+    }
+
+    private fun renderWorld() {
+        renderWorldTiles()
+        renderWorldObjects()
+        renderCombatTexts()
+    }
+
+    private fun renderWorldTiles() {
+        worldRenderer.renderTiles(
+            world = client.state.world,
+            camera = camera,
+            hexagonSize = HEXAGON_SIZE,
+        )
+    }
+
+    /** Rysuje miasta, dekoracje i jednostki. */
+    private fun renderWorldObjects() {
+        worldRenderer.renderWorldObjects(
+            cities = citySprites(),
+            decorations = decorationSprites,
+            units = unitSprites(),
+            camera = camera,
+            hexSize = HEXAGON_SIZE,
+            stateTime = time,
+            fadeOccluders = true,
+        )
+    }
+
+    private fun renderCombatTexts() {
+        worldRenderer.renderCombatTexts(
+            texts = combatAnimator.floatingTexts(),
+            camera = camera,
+            hexSize = HEXAGON_SIZE,
+        )
+    }
+
+    /** Buduje listę [CitySprite] dla wszystkich miast cywilizacji przekazywaną do [WorldRenderer.renderWorldObjects]. */
+    private fun citySprites(): List<CitySprite> {
+        return client.state.cities.values.map { CitySprite(it) }
+    }
+
+    /**
+     * Buduje listę [UnitSprite] dla wszystkich żywych jednostek oraz jednostek już usuniętych
+     * przez silnik, które wciąż odgrywają animację trafienia lub śmierci w [combatAnimator].
+     */
+    private fun unitSprites(): List<UnitSprite> {
+        val liveUnits = client.state.units.values.filter { it.isAlive }
+        val liveUnitIds = liveUnits.mapTo(HashSet()) { it.id }
+
+        val liveSprites = liveUnits.map { unit ->
+            // Jeśli jednostka bierze udział w trwającej animacji walki, używamy jej stanu z animatora
+            // (m.in. obrotu w stronę celu i błysku trafienia).
+            val combatVisual = combatAnimator.visualFor(unit.id)
+            if (combatVisual != null) {
+                combatVisual.toSprite(
+                    health = unit.health, maxHealth = unit.definition.health
+                )
+            } else {
+                val position = HexLayout.axialToWorld(unit.position, HEXAGON_SIZE)
+
+                UnitSprite(
+                    civilizationId = unit.civilizationId,
+                    unitTypeId = unit.definition.id,
+                    x = position.x,
+                    y = position.y,
+                    flipX = false,
+                    health = unit.health,
+                    maxHealth = unit.definition.health
+                )
+            }
+        }
+
+        // Skoro jednostki zabite w wyniku operacji w silniku od razu znikają z listy jednostek
+        // danej cywilizacji, to aby wyświetlać ich animacje śmierci korzystamy z snapshotów
+        val phantomSprites = combatAnimator.phantomVisuals(liveUnitIds).map { visual ->
+            visual.toSprite()
+        }
+
+        return liveSprites + phantomSprites
+    }
+
+    override fun hide() {
+//        closeCityWindow() // TODO
+        worldRenderer.dispose()
+        super.hide()
+    }
 }
 
-//class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiScreen(game) {
-//    private companion object {
-//        const val MAP_WIDTH = 14
-//        const val MAP_HEIGHT = 10
-//        const val MAP_SEED = 77L
-//    }
-//
-//    /** Całkowity czas działania ekranu w sekundach — służy do wybierania klatek animacji. */
-//    private var time = 0f
-//
-//    /** Promień heksagonu (odległość od środka do wierzchołka) w jednostkach świata gry. */
-//    private val hexSize = 3f
-//
-//    private val worldCamera = GameCamera(viewportWidth = 40f, viewportHeight = 22.5f)
-//    private val worldRenderer = WorldRenderer(game.assets)
-//
-//    /**
-//     * Odpowiada za wizualizację walki między jednostkami, w tym animacje ataku i obrażeń, ale też
-//     * śmierć, co przez naturę komend wykonywanych w silniku gry od razu by całkowicie usunęło jednostkę
-//     * z mapy, a my chcemy, aby jednostka zniknęła dopiero po zakończeniu animacji śmierci.
-//     */
-//    private val combatAnimator = CombatAnimator(
-//        attackDurationOf = { civId, unitTypeId ->
-//            game.assets.unitAnimationDuration(civId, unitTypeId, UnitAnimation.ATTACK.id)
-//        },
-//        audioListener = GameCombatAudio(
-//            audio = game.gameAudio, assets = game.assets
-//        ),
-//        onSequenceFinished = { refreshHud() },
-//    )
-//
 //    /** TODO: Domyślnie oczywiście mapa generowana w silniku i jedynie wykorzystywana w ekranie gry */
-//    private val mapGenerator: MapGenerator = EntropyMapGenerator()
-//    private val generatedMap = mapGenerator.generate(
-//        config = MapGenerationConfig(
-//            MAP_WIDTH, MAP_HEIGHT, MAP_SEED, playerCount = initialCivilizations.size
-//        ), terrains = game.terrainRuleset
-//    )
 //    private val worldMap: TerrainMap = generatedMap.map
 //    private val worldTiles = worldMap.tiles.toList()
 //    private var activeCityWindow: CityWindow? = null
@@ -208,13 +313,9 @@ class GameScreen(game: CivilizationGame, private val client: Client) : //
 //        .map { it.position }
 //        .also { check(it.isNotEmpty()) { "Demo mapa nie ma żadnego przechodniego kafelka" } }
 //
-//    // Jednostka aktualnie zaznaczona przez gracza.
-//    private var selectedUnit: Unit? = null
-//
 //    // Reprezentuje dolny pasek HUD z informacjami o zaznaczonej jednostce i jej akcjach.
 //    private val bottomBarModel = BottomBarModel()
 //    private lateinit var bottomBar: BottomHudBar
-//
 //
 //    // Etykieta wyświetlająca aktualny numer tury.
 //    private lateinit var turnLabel: Label
@@ -245,25 +346,6 @@ class GameScreen(game: CivilizationGame, private val client: Client) : //
 //    private val visibilityCivilization: Civilization = civilizations.first()
 //    private val exploredTiles = mutableSetOf<Hexagon>()
 //
-//    private val units: List<Unit> = createDemoUnits()
-//
-//    private val rules = with(game) {
-//        Rules(
-//            buildingRuleset = buildingRuleset,
-//            cityLevelRuleset = cityLevelRuleset,
-//            unitRuleset = unitRuleset,
-//            terrainRuleset = terrainRuleset,
-//        )
-//    }
-//
-//    private val gameState = GameState(
-//        map = worldMap, players = civilizations.map { it.player }, civilizations = civilizations
-//    )
-//
-//    private val engine = createEngine(rules, gameState)
-//
-//    private val clients: List<LocalClient>
-//
 //    init {
 //        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 //
@@ -277,167 +359,6 @@ class GameScreen(game: CivilizationGame, private val client: Client) : //
 //                    println("client for ${client.playerId}:\t $snapshot")
 //                }
 //            }
-//        }
-//    }
-//
-//    // TODO: docelowo ziarno pochodzi z ustawień nowej gry lub wczytanego zapisu
-//    private var mapSeed = 2077L
-//
-//    /** Posortowana warstwa dekoracji; przebudowywana wyłącznie przy zmianie mapy lub seeda, nie w render(). */
-//    private var decorationSprites = buildDecorations()
-//
-//    // Roboczy wektor wielokrotnego użytku, żeby nie alokować co klatkę.
-//    private val unitWorldPosition = Vector2()
-//
-//    init {
-//        // Ustawiamy kamerę na geometrycznym środku wygenerowanej mapy.
-//        val center = Vector2()
-//        var sumX = 0f
-//        var sumY = 0f
-//        worldTiles.forEach {
-//            HexLayout.axialToWorld(it.position, hexSize, center)
-//            sumX += center.x
-//            sumY += center.y
-//        }
-//        worldCamera.moveTo(sumX / worldTiles.size, sumY / worldTiles.size)
-//        worldCamera.changeZoom(1.4f)
-//    }
-//
-//    /**
-//     * TODO: Docelowo jednostki będą tworzone w silniku gry, a nie w UI.
-//     * Tymczasowo rozmieszcza blisko środka mapy dwie pary jednostek bojowych:
-//     * z pełnym HP (atak + kontratak) oraz z 1 HP (śmiertelny atak bez kontrataku).
-//     */
-//    private fun createDemoUnits(): List<Unit> {
-//        val combatDefinition = game.unitRuleset.definitions[UnitDefinitionId("soldier")]
-//            ?: game.unitRuleset.definitions.values.firstOrNull { UnitAbility.ATTACK in it.abilities }
-//            ?: error("Brak jednostki bojowej w rulesecie jednostek")
-//        val settlerDefinition =
-//            game.unitRuleset.definitions.values.firstOrNull { UnitAbility.FOUND_CITY in it.abilities }
-//
-//        val cityPositions = civilizations.flatMap { it.cities }.map { it.position }.toSet()
-//        val centerHex = worldMap.tiles.coordinateAt(MAP_WIDTH / 2, MAP_HEIGHT / 2)
-//        val free = passableList.filterNot { it in cityPositions }
-//            .sortedBy { it.distanceTo(centerHex) }
-//            .toMutableList()
-//
-//        fun spawnPair(health: Int = combatDefinition.health): List<Unit> {
-//            val first = free.first { pos ->
-//                pos.neighbors().any { it in free }
-//            }
-//            val second = first.neighbors().first { it in free }
-//            free.remove(first)
-//            free.remove(second)
-//
-//            return civilizations.zip(listOf(first, second)).map { (civ, pos) ->
-//                Unit(
-//                    definition = combatDefinition,
-//                    civilization = civ,
-//                    position = pos,
-//                    health = health,
-//                ).also(civ::add)
-//            }
-//        }
-//
-//        val settlers = if (settlerDefinition != null) {
-//            val occupiedTerritories =
-//                civilizations.flatMap { it.cities }.flatMapTo(mutableSetOf()) { it.territory }
-//            val validSpot = free.firstOrNull { pos ->
-//                (pos.neighbors() + pos).none { it in occupiedTerritories }
-//            }
-//            if (validSpot != null) {
-//                free.remove(validSpot)
-//                listOf(
-//                    Unit(
-//                        definition = settlerDefinition,
-//                        civilization = civilizations.first(),
-//                        position = validSpot,
-//                    ).also(civilizations.first()::add)
-//                )
-//            } else {
-//                emptyList()
-//            }
-//        } else {
-//            emptyList()
-//        }
-//
-//        return spawnPair() + spawnPair(health = 1) + settlers
-//    }
-//
-//    /**
-//     * Planuje rozmieszczenie dekoracji dla aktualnej mapy i zamienia plan na listę posortowaną
-//     * algorytmem malarza (od tyłu do przodu). Pola zajęte przez miasta są pomijane.
-//     */
-//    private fun buildDecorations() =
-//        DecorationLayer.build(
-//            plan = DecorationPlanner.planMap(
-//                tiles = worldTiles,
-//                ruleset = game.decorationRuleset,
-//                mapSeed = mapSeed,
-//                suppressed = citySprites().map { it.tile }.toSet()
-//            ), hexSize = hexSize
-//        )
-//
-//    /** Buduje listę [CitySprite] dla wszystkich miast cywilizacji przekazywaną do [WorldRenderer.renderWorldObjects]. */
-//    private fun citySprites(): List<CitySprite> = civilizations.flatMap { civ ->
-//        civ.cities.map { CitySprite(it.toSimpleView()) }
-//    }
-//
-//    /**
-//     * Buduje listę [UnitSprite] dla wszystkich żywych jednostek oraz jednostek już usuniętych
-//     * przez silnik, które wciąż odgrywają animację trafienia lub śmierci w [combatAnimator].
-//     */
-//    private fun unitSprites(): List<UnitSprite> {
-//        val liveUnits = civilizations.flatMap { it.units }.filter { it.isAlive }
-//
-//        val liveIds = liveUnits.mapTo(HashSet()) { it.id }
-//
-//        val liveSprites = liveUnits.map { unit ->
-//            // Jeśli jednostka bierze udział w trwającej animacji walki, używamy jej stanu z animatora
-//            // (m.in. obrotu w stronę celu i błysku trafienia).
-//            val combatVisual = combatAnimator.visualFor(unit.id)
-//            if (combatVisual != null) {
-//                combatVisual.toSprite(
-//                    health = unit.health, maxHealth = unit.definition.health
-//                )
-//            } else {
-//                HexLayout.axialToWorld(unit.position, hexSize, unitWorldPosition)
-//                UnitSprite(
-//                    civilizationId = unit.civilization.id,
-//                    unitTypeId = unit.definition.id,
-//                    x = unitWorldPosition.x,
-//                    y = unitWorldPosition.y,
-//                    flipX = false,
-//                    health = unit.health,
-//                    maxHealth = unit.definition.health
-//                )
-//            }
-//        }
-//
-//        // Skoro jednostki zabite w wyniku operacji w silniku od razu znikają z listy jednostek
-//        // danej cywilizacji, to aby wyświetlać ich animacje śmierci korzystamy z snapshotów
-//        val phantomSprites = combatAnimator.phantomVisuals(liveIds).map { visual ->
-//            visual.toSprite()
-//        }
-//
-//        return liveSprites + phantomSprites
-//    }
-//
-//    private fun initializeEndTurnAnimation() {
-//        endTurnAnimation = game.assets.uiAnimation(
-//            id = "endturn", duration = 1f, mode = Animation.PlayMode.NORMAL
-//        )
-//    }
-//
-//    /** Aktualizuje elementy HUD po zmianie stanu gry. */
-//    private fun refreshHud() {
-//        // Sprawdzamy także obecność na liście cywilizacji.
-//        val unit = selectedUnit?.takeIf { it.isAlive && it in it.civilization.units }
-//        if (unit != null) {
-//            bottomBar.showUnit(unit.toDetailedView(), bottomBarModel.actionsFor(unit.toDetailedView()))
-//        } else {
-//            selectedUnit = null
-//            bottomBar.clearUnit()
 //        }
 //    }
 //
@@ -485,11 +406,6 @@ class GameScreen(game: CivilizationGame, private val client: Client) : //
 //        worldCamera.viewportHeight =
 //            worldCamera.viewportWidth * stage.viewport.worldHeight / stage.viewport.worldWidth
 //        worldCamera.update()
-//    }
-//
-//    override fun onResume() {
-//        // Po utracie kontekstu OpenGL atlasy są odbudowywane, więc czyścimy cache animacji w rendererze.
-//        worldRenderer.onAssetsRebuilt()
 //    }
 //
 //    override fun configureInputProcessors() {
@@ -584,14 +500,6 @@ class GameScreen(game: CivilizationGame, private val client: Client) : //
 //                bottomBar.showError(result.error.message)
 //            }
 //        }
-//    }
-//
-//    /**
-//     * Zwraca klienta powiązanego z podanym graczem, jeśli istnieje.
-//     * TODO: Obsługa pozyskiwania tego klienta w oparciu o aktualną turę.
-//     */
-//    private fun clientFor(playerId: PlayerId): Client? {
-//        return clients.firstOrNull { it.playerId == playerId }
 //    }
 //
 //    /**
@@ -761,40 +669,3 @@ class GameScreen(game: CivilizationGame, private val client: Client) : //
 //        }
 //    }
 //
-//    override fun drawBackground(delta: Float) {
-//        // Aktualizujemy pamięć odkrytych kafelków.
-//        updateExploredTiles()
-//
-//        // Rysujemy teren z uwzględnieniem mgły wojny.
-//        worldRenderer.renderTiles(
-//            tiles = worldTiles,
-//            camera = worldCamera,
-//            hexSize = hexSize,
-//            visibilityOf = ::tileVisibility
-//        )
-//
-//        // Rysujemy miasta, dekoracje i jednostki.
-//        worldRenderer.renderWorldObjects(
-//            cities = citySprites(),
-//            decorations = decorationSprites,
-//            units = unitSprites(),
-//            camera = worldCamera,
-//            hexSize = hexSize,
-//            stateTime = time,
-//            fadeOccluders = true,
-//            visibilityOf = ::tileVisibility
-//        )
-//
-//        worldRenderer.renderCombatTexts(
-//            texts = combatAnimator.floatingTexts(),
-//            camera = worldCamera,
-//            hexSize = hexSize,
-//        )
-//    }
-//
-//    override fun hide() {
-//        closeCityWindow()
-//        worldRenderer.dispose()
-//        super.hide()
-//    }
-//}

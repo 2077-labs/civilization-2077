@@ -65,6 +65,18 @@ object HexLayout {
         )
     }
 
+    fun axialToWorld(coordinate: Hexagon, hexagonSize: Float): Vector2 {
+        require(hexagonSize > 0f)
+
+        val q = coordinate.q.toFloat()
+        val r = coordinate.r.toFloat()
+
+        val x = sqrt(3f) * hexagonSize * (q + r / 2f)
+        val y = 1.5f * hexagonSize * r
+
+        return Vector2(x, y)
+    }
+
     /**
      * Konwertuje pozycję w świecie gry na współrzędne heksagonu w układzie axial
      * dla orientacji Pointy-Top.
