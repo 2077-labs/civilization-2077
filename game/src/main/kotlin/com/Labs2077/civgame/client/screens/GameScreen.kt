@@ -55,7 +55,6 @@ class GameScreen(
     game: CivilizationGame,
     private val client: Client,
     private val decorationRuleset: DecorationRuleset, // FIXME: Jeżeli dekoracje nie istnieją dla silnika, to nie ma innej opcji niż przekazanie tu tego żywcem.
-    private val worldSeed: Long, // Na potrzeby dekoracji, może w przyszłości jakoś wrzucić w client.state.world?
 ) : UiScreen(game), CoroutineScope by RenderingScope() {
 
     companion object {
@@ -66,10 +65,8 @@ class GameScreen(
     /** Całkowity czas działania ekranu w sekundach — służy do wybierania klatek animacji. */
     private var time = 0f
 
-    /** Jednostka aktualnie zaznaczona przez gracza. */
-    private var selectedUnit: DetailedUnitView? = null
-
-    private val camera = GameCamera(viewportWidth = 40f, viewportHeight = 22.5f)
+    private val worldCamera = GameCamera(viewportWidth = 40f, viewportHeight = 22.5f)
+    private val worldRenderer = WorldRenderer(game.assets)
 
     init {
         // Każdy gracz na start otrzymuje jedną jednostkę.
@@ -79,12 +76,9 @@ class GameScreen(
 
         val position = HexLayout.axialToWorld(unit.position, HEXAGON_SIZE)
 
-        camera.moveTo(position.x, position.y)
-        camera.changeZoom(1.4f)
+        worldCamera.moveTo(position.x, position.y)
+        worldCamera.changeZoom(1.4f)
     }
-
-    /** Posortowana warstwa dekoracji; przebudowywana wyłącznie przy zmianie mapy lub seeda, nie w render(). */
-    private var decorationSprites = buildDecorations()
 
     /**
      * Odpowiada za wizualizację walki między jednostkami, w tym animacje ataku i obrażeń, ale też
@@ -103,7 +97,14 @@ class GameScreen(
         },
     )
 
-    private val worldRenderer = WorldRenderer(game.assets)
+    //    private var activeCityWindow: CityWindow? = null
+
+    /** Jednostka aktualnie zaznaczona przez gracza. */
+    private var selectedUnit: DetailedUnitView? = null
+
+    // Reprezentuje dolny pasek HUD z informacjami o zaznaczonej jednostce i jej akcjach.
+    private val bottomBarModel = BottomBarModel()
+    private lateinit var bottomBar: BottomHudBar
 
     /** Etykieta wyświetlająca aktualny numer tury. */
     private lateinit var turnLabel: Label
@@ -114,6 +115,116 @@ class GameScreen(
     private lateinit var endTurnDrawable: TextureRegionDrawable
     private var endTurnAnimationTime = 0f
     private var isEndTurnAnimating = false
+
+    private var mapSeed = 2077L
+
+    /**
+     * Posortowana warstwa dekoracji.
+     * przebudowywana wyłącznie przy zmianie mapy lub seeda, nie w render().
+     */
+    private var decorationSprites = buildDecorations()
+
+    /**
+     * Planuje rozmieszczenie dekoracji dla aktualnej mapy i zamienia plan na listę posortowaną
+     * algorytmem malarza (od tyłu do przodu). Pola zajęte przez miasta są pomijane.
+     */
+    private fun buildDecorations() = DecorationLayer.build(
+        plan = DecorationPlanner.planMap(
+            tiles = client.state.world.mapNotNull { tile ->
+                when (tile) {
+                    is WorldTileView.Unexplored -> null
+                    is WorldTileView.Explored -> tile.terrain
+                    is WorldTileView.Visible -> tile.terrain
+                }
+            },
+            ruleset = decorationRuleset,
+            mapSeed = mapSeed,
+            suppressed = citySprites().map { it.tile }.toSet(),
+        ),
+        hexSize = HEXAGON_SIZE,
+    )
+
+    /** Buduje listę [CitySprite] dla wszystkich miast cywilizacji przekazywaną do [WorldRenderer.renderWorldObjects]. */
+    private fun citySprites(): List<CitySprite> {
+        return client.state.cities.values.map { CitySprite(it) }
+    }
+
+    /**
+     * Buduje listę [UnitSprite] dla wszystkich żywych jednostek oraz jednostek już usuniętych
+     * przez silnik, które wciąż odgrywają animację trafienia lub śmierci w [combatAnimator].
+     */
+    private fun unitSprites(): List<UnitSprite> {
+        val liveUnits = client.state.units.values.filter { it.isAlive }
+        val liveUnitIds = liveUnits.mapTo(HashSet()) { it.id }
+
+        val liveSprites = liveUnits.map { unit ->
+            // Jeśli jednostka bierze udział w trwającej animacji walki, używamy jej stanu z animatora
+            // (m.in. obrotu w stronę celu i błysku trafienia).
+            val combatVisual = combatAnimator.visualFor(unit.id)
+            if (combatVisual != null) {
+                combatVisual.toSprite(
+                    health = unit.health, maxHealth = unit.definition.health
+                )
+            } else {
+                val position = HexLayout.axialToWorld(unit.position, HEXAGON_SIZE)
+
+                UnitSprite(
+                    civilizationId = unit.civilizationId,
+                    unitTypeId = unit.definition.id,
+                    x = position.x,
+                    y = position.y,
+                    flipX = false,
+                    health = unit.health,
+                    maxHealth = unit.definition.health
+                )
+            }
+        }
+
+        // Skoro jednostki zabite w wyniku operacji w silniku od razu znikają z listy jednostek
+        // danej cywilizacji, to aby wyświetlać ich animacje śmierci korzystamy z snapshotów
+        val phantomSprites = combatAnimator.phantomVisuals(liveUnitIds).map { visual ->
+            visual.toSprite()
+        }
+
+        return liveSprites + phantomSprites
+    }
+
+    /** Aktualizuje elementy HUD po zmianie stanu gry. */
+    private fun refreshHud() {
+        // Sprawdzamy także obecność na liście cywilizacji.
+        // FIXME: Może lepiej ten warunek sprawdzić przy wybieraniu unita?
+        val unit = selectedUnit?.takeIf { it.isAlive }
+
+        if (unit != null) {
+            bottomBar.showUnit(
+                unit, bottomBarModel.actionsFor(unit)
+            )
+        } else {
+            selectedUnit = null
+            bottomBar.clearUnit()
+        }
+    }
+
+    private fun refreshTurnLabel(turnNumber: Int) {
+        turnLabel.setText("Tura: $turnNumber")
+    }
+
+    private fun playEndTurnAnimation() {
+        endTurnAnimationTime = 0f
+        isEndTurnAnimating = true
+        endTurnButton.isDisabled = true
+    }
+
+    private fun openMenuScreen() {
+//        switchTo(GameMenuScreen(game)) // TODO
+    }
+
+    private fun onEndTurnClicked() {
+        if (isEndTurnAnimating || combatAnimator.isPlaying) {
+            return
+        }
+        playEndTurnAnimation()
+    }
 
     override fun build(root: Table) {
         endTurnAnimation = game.assets.uiAnimation(
@@ -175,7 +286,6 @@ class GameScreen(
         val drawable = TextureRegionDrawable(
             endTurnAnimation.keyFrames.first(),
         )
-
         val button = ImageButton(drawable).apply {
             onClick { onEndTurnClicked() }
         }
@@ -184,152 +294,6 @@ class GameScreen(
         this.endTurnDrawable = drawable
 
         return button
-    }
-
-    private fun openMenuScreen() {
-//        switchTo(GameMenuScreen(game)) // TODO
-    }
-
-    private fun onEndTurnClicked() {
-        if (isEndTurnAnimating || combatAnimator.isPlaying) {
-            return
-        }
-        playEndTurnAnimation()
-    }
-
-    override fun onResume() {
-        // Po utracie kontekstu OpenGL atlasy są odbudowywane, więc czyścimy cache animacji w rendererze.
-        worldRenderer.onAssetsRebuilt()
-    }
-
-    /**
-     * Planuje rozmieszczenie dekoracji dla aktualnej mapy i zamienia plan na listę posortowaną
-     * algorytmem malarza (od tyłu do przodu). Pola zajęte przez miasta są pomijane.
-     */
-    private fun buildDecorations() = DecorationLayer.build(
-        plan = DecorationPlanner.planMap(
-            tiles = client.state.world.mapNotNull { tile ->
-                when (tile) {
-                    is WorldTileView.Unexplored -> null
-                    is WorldTileView.Explored -> tile.terrain
-                    is WorldTileView.Visible -> tile.terrain
-                }
-            },
-            ruleset = decorationRuleset,
-            mapSeed = worldSeed,
-            suppressed = citySprites().map { it.tile }.toSet(),
-        ),
-        hexSize = HEXAGON_SIZE,
-    )
-
-    /** Aktualizuje elementy HUD po zmianie stanu gry. */
-    private fun refreshHud() {
-        // Sprawdzamy także obecność na liście cywilizacji.
-        // FIXME: Może lepiej ten warunek sprawdzić przy wybieraniu unita?
-        val unit = selectedUnit?.takeIf { it.isAlive }
-
-        if (unit != null) {
-            bottomBar.showUnit(
-                unit, bottomBarModel.actionsFor(unit)
-            )
-        } else {
-            selectedUnit = null
-            bottomBar.clearUnit()
-        }
-    }
-
-    override fun drawBackground(delta: Float) {
-        renderWorld()
-    }
-
-    private fun renderWorld() {
-        renderWorldTiles()
-        renderWorldObjects()
-        renderCombatTexts()
-    }
-
-    private fun renderWorldTiles() {
-        worldRenderer.renderTiles(
-            world = client.state.world,
-            camera = camera,
-            hexagonSize = HEXAGON_SIZE,
-        )
-    }
-
-    /** Rysuje miasta, dekoracje i jednostki. */
-    private fun renderWorldObjects() {
-        worldRenderer.renderWorldObjects(
-            cities = citySprites(),
-            decorations = decorationSprites,
-            units = unitSprites(),
-            camera = camera,
-            hexSize = HEXAGON_SIZE,
-            stateTime = time,
-            fadeOccluders = true,
-        )
-    }
-
-    private fun renderCombatTexts() {
-        worldRenderer.renderCombatTexts(
-            texts = combatAnimator.floatingTexts(),
-            camera = camera,
-            hexSize = HEXAGON_SIZE,
-        )
-    }
-
-    /** Buduje listę [CitySprite] dla wszystkich miast cywilizacji przekazywaną do [WorldRenderer.renderWorldObjects]. */
-    private fun citySprites(): List<CitySprite> {
-        return client.state.cities.values.map { CitySprite(it) }
-    }
-
-    /**
-     * Buduje listę [UnitSprite] dla wszystkich żywych jednostek oraz jednostek już usuniętych
-     * przez silnik, które wciąż odgrywają animację trafienia lub śmierci w [combatAnimator].
-     */
-    private fun unitSprites(): List<UnitSprite> {
-        val liveUnits = client.state.units.values.filter { it.isAlive }
-        val liveUnitIds = liveUnits.mapTo(HashSet()) { it.id }
-
-        val liveSprites = liveUnits.map { unit ->
-            // Jeśli jednostka bierze udział w trwającej animacji walki, używamy jej stanu z animatora
-            // (m.in. obrotu w stronę celu i błysku trafienia).
-            val combatVisual = combatAnimator.visualFor(unit.id)
-            if (combatVisual != null) {
-                combatVisual.toSprite(
-                    health = unit.health, maxHealth = unit.definition.health
-                )
-            } else {
-                val position = HexLayout.axialToWorld(unit.position, HEXAGON_SIZE)
-
-                UnitSprite(
-                    civilizationId = unit.civilizationId,
-                    unitTypeId = unit.definition.id,
-                    x = position.x,
-                    y = position.y,
-                    flipX = false,
-                    health = unit.health,
-                    maxHealth = unit.definition.health
-                )
-            }
-        }
-
-        // Skoro jednostki zabite w wyniku operacji w silniku od razu znikają z listy jednostek
-        // danej cywilizacji, to aby wyświetlać ich animacje śmierci korzystamy z snapshotów
-        val phantomSprites = combatAnimator.phantomVisuals(liveUnitIds).map { visual ->
-            visual.toSprite()
-        }
-
-        return liveSprites + phantomSprites
-    }
-
-    private fun refreshTurnLabel(turnNumber: Int) {
-        turnLabel.setText("Tura: $turnNumber")
-    }
-
-    private fun playEndTurnAnimation() {
-        endTurnAnimationTime = 0f
-        isEndTurnAnimating = true
-        endTurnButton.isDisabled = true
     }
 
     override fun update(delta: Float) {
@@ -354,10 +318,28 @@ class GameScreen(
         }
     }
 
+    override fun onResize(width: Int, height: Int) {
+        if (width == 0 || height == 0) {
+            return
+        }
+
+        // Dopasowujemy wysokość widoku kamery świata do proporcji okna, utrzymując stałą szerokość logiczną.
+        worldCamera.viewportWidth = 40f
+        worldCamera.viewportHeight =
+            worldCamera.viewportWidth * stage.viewport.worldHeight / stage.viewport.worldWidth
+
+        worldCamera.update()
+    }
+
+    override fun onResume() {
+        // Po utracie kontekstu OpenGL atlasy są odbudowywane, więc czyścimy cache animacji w rendererze.
+        worldRenderer.onAssetsRebuilt()
+    }
+
     override fun configureInputProcessors() {
         // Stage jest rejestrowany w UiScreen jako pierwszy, więc UI przechwytuje kliknięcia przed gestami mapy.
         inputs.addProcessor(
-            MapInputController(camera) { screenX, screenY ->
+            MapInputController(worldCamera) { screenX, screenY ->
                 handleMapTap(screenX, screenY)
             },
         )
@@ -380,7 +362,7 @@ class GameScreen(
             screenX.toFloat(), screenY.toFloat(), 0f
         )
 
-        val worldPosition = camera.unproject(
+        val worldPosition = worldCamera.unproject(
             screenPosition,
             stage.viewport.screenX.toFloat(),
             stage.viewport.screenY.toFloat(),
@@ -457,11 +439,6 @@ class GameScreen(
         }
     }
 
-
-    // Reprezentuje dolny pasek HUD z informacjami o zaznaczonej jednostce i jej akcjach.
-    private val bottomBarModel = BottomBarModel()
-    private lateinit var bottomBar: BottomHudBar
-
     /**
      * Wysyła do silnika polecenie ataku [attacker] na [target] i przekazuje wynikowe zdarzenia
      * do [combatAnimator]. Zrzut stanu obu jednostek jest pobierany przed wywołaniem dispatch(),
@@ -490,8 +467,6 @@ class GameScreen(
         }
     }
 
-//    private var activeCityWindow: CityWindow? = null
-
     /** Otwiera modalne okno zarządzania wybranym miastem nad mapą. */
     private fun openCityWindow(city: DetailedCityView) {
         closeCityWindow()
@@ -519,19 +494,6 @@ class GameScreen(
     private fun closeCityWindow() {
 //        activeCityWindow?.remove()
 //        activeCityWindow = null
-    }
-
-    override fun onResize(width: Int, height: Int) {
-        if (width == 0 || height == 0) {
-            return
-        }
-
-        // Dopasowujemy wysokość widoku kamery świata do proporcji okna, utrzymując stałą szerokość logiczną.
-        camera.viewportWidth = 40f
-        camera.viewportHeight =
-            camera.viewportWidth * stage.viewport.worldHeight / stage.viewport.worldWidth
-
-        camera.update()
     }
 
 
@@ -589,6 +551,45 @@ class GameScreen(
                 refreshHud()
             }
         }
+    }
+
+    override fun drawBackground(delta: Float) {
+        renderWorld()
+    }
+
+    private fun renderWorld() {
+        renderWorldTiles()
+        renderWorldObjects()
+        renderCombatTexts()
+    }
+
+    private fun renderWorldTiles() {
+        worldRenderer.renderTiles(
+            world = client.state.world,
+            camera = worldCamera,
+            hexagonSize = HEXAGON_SIZE,
+        )
+    }
+
+    /** Rysuje miasta, dekoracje i jednostki. */
+    private fun renderWorldObjects() {
+        worldRenderer.renderWorldObjects(
+            cities = citySprites(),
+            decorations = decorationSprites,
+            units = unitSprites(),
+            camera = worldCamera,
+            hexSize = HEXAGON_SIZE,
+            stateTime = time,
+            fadeOccluders = true,
+        )
+    }
+
+    private fun renderCombatTexts() {
+        worldRenderer.renderCombatTexts(
+            texts = combatAnimator.floatingTexts(),
+            camera = worldCamera,
+            hexSize = HEXAGON_SIZE,
+        )
     }
 
     override fun hide() {

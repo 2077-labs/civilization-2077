@@ -188,7 +188,7 @@ class MainMenuScreen(game: CivilizationGame) : UiScreen(game) {
 
         game.assets.startGame(civilizations.map { it.toSimpleView() })
 
-        switchTo(GameScreen(game, client, decorationRuleset, 42))
+        switchTo(GameScreen(game, client, decorationRuleset))
     }
 
     private fun openGameListScreen() {
