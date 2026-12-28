@@ -12,6 +12,7 @@ import com.labs2077.civilization.core.api.events.attack.UnitDestroyedEvent
 import com.labs2077.civilization.core.values.id.CivilizationId
 import com.labs2077.civilization.core.values.id.UnitDefinitionId
 import com.labs2077.civilization.core.values.id.UnitId
+import com.labs2077.civilization.core.views.UnitView
 
 /** Zrzut danych jednostki sprzed mutacji stanu przez silnik. */
 data class CombatUnitSnapshot(
@@ -22,12 +23,12 @@ data class CombatUnitSnapshot(
     val worldY: Float,
 )
 
-fun com.labs2077.civilization.core.models.Unit.toCombatSnapshot(hexSize: Float): CombatUnitSnapshot {
+fun UnitView.toCombatSnapshot(hexSize: Float): CombatUnitSnapshot {
     val unitWorldPosition = Vector2()
     HexLayout.axialToWorld(position, hexSize, unitWorldPosition)
     return CombatUnitSnapshot(
         unitId = id,
-        civilizationId = civilization.id,
+        civilizationId = civilizationId,
         unitTypeId = definition.id,
         worldX = unitWorldPosition.x,
         worldY = unitWorldPosition.y,

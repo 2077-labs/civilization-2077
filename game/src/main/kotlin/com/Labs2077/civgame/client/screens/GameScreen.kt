@@ -1,11 +1,15 @@
 package com.Labs2077.civgame.client.screens
 
 import com.Labs2077.civgame.CivilizationGame
+import com.Labs2077.civgame.client.assets.audio.AudioCue
+import com.Labs2077.civgame.client.assets.audio.GameAudio
 import com.Labs2077.civgame.client.combat.CombatAnimator
 import com.Labs2077.civgame.client.combat.GameCombatAudio
+import com.Labs2077.civgame.client.combat.toCombatSnapshot
 import com.Labs2077.civgame.client.combat.toSprite
 import com.Labs2077.civgame.client.decoration.DecorationPlanner
 import com.Labs2077.civgame.client.decoration.DecorationRuleset
+import com.Labs2077.civgame.client.input.MapInputController
 import com.Labs2077.civgame.client.rendering.CitySprite
 import com.Labs2077.civgame.client.rendering.DecorationLayer
 import com.Labs2077.civgame.client.rendering.HexLayout
@@ -13,16 +17,26 @@ import com.Labs2077.civgame.client.rendering.UnitSprite
 import com.Labs2077.civgame.client.rendering.WorldRenderer
 import com.Labs2077.civgame.client.rendering.camera.GameCamera
 import com.Labs2077.civgame.client.ui.UiScreen
+import com.Labs2077.civgame.client.ui.hud.BottomBarModel
+import com.Labs2077.civgame.client.ui.hud.BottomHudBar
+import com.Labs2077.civgame.client.ui.hud.UnitAction
 import com.Labs2077.civgame.client.units.UnitAnimation
 import com.badlogic.gdx.graphics.g2d.Animation
 import com.badlogic.gdx.graphics.g2d.TextureRegion
+import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.scenes.scene2d.ui.ImageButton
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
 import com.labs2077.civilization.core.api.Client
+import com.labs2077.civilization.core.api.commands.AttackUnitCommand
+import com.labs2077.civilization.core.api.commands.FoundCityCommand
+import com.labs2077.civilization.core.api.commands.MoveUnitCommand
+import com.labs2077.civilization.core.common.Result
+import com.labs2077.civilization.core.views.DetailedCityView
 import com.labs2077.civilization.core.views.DetailedUnitView
+import com.labs2077.civilization.core.views.UnitView
 import com.labs2077.civilization.core.views.WorldTileView
 import kotlinx.coroutines.CoroutineScope
 import ktx.async.RenderingScope
@@ -91,9 +105,15 @@ class GameScreen(
 
     private val worldRenderer = WorldRenderer(game.assets)
 
+    /** Etykieta wyświetlająca aktualny numer tury. */
     private lateinit var turnLabel: Label
 
+    // Animacja przycisku kończenia tury.
     private lateinit var endTurnAnimation: Animation<TextureRegion>
+    private lateinit var endTurnButton: ImageButton
+    private lateinit var endTurnDrawable: TextureRegionDrawable
+    private var endTurnAnimationTime = 0f
+    private var isEndTurnAnimating = false
 
     override fun build(root: Table) {
         endTurnAnimation = game.assets.uiAnimation(
@@ -118,6 +138,7 @@ class GameScreen(
             add(menuButton)
             add(turnLabel).padLeft(20f)
         }
+
         this.turnLabel = turnLabel
 
         return panel
@@ -126,17 +147,15 @@ class GameScreen(
     private fun createBottomBarPanel(): Table {
         val endTurnButton = createEndTurnButton()
 
-        val panel = Table().apply {
-            add(endTurnButton)
-        }
-        // TODO: BottomHudBar
-        // bottomBar = BottomHudBar(
-        //     skin = skin,
-        //     audio = game.gameAudio,
-        //     endTurnButton = endTurnButton,
-        //     onAction = ::handleUnitAction,
-        //     assets = game.assets
-        // )
+        val panel = BottomHudBar(
+            skin = skin,
+            audio = game.audio,
+            endTurnButton = endTurnButton,
+            onAction = ::handleUnitAction,
+            assets = game.assets
+        )
+
+        this.bottomBar = panel
 
         return panel
     }
@@ -156,9 +175,15 @@ class GameScreen(
         val drawable = TextureRegionDrawable(
             endTurnAnimation.keyFrames.first(),
         )
-        return ImageButton(drawable).apply {
+
+        val button = ImageButton(drawable).apply {
             onClick { onEndTurnClicked() }
         }
+
+        this.endTurnButton = button
+        this.endTurnDrawable = drawable
+
+        return button
     }
 
     private fun openMenuScreen() {
@@ -166,7 +191,10 @@ class GameScreen(
     }
 
     private fun onEndTurnClicked() {
-        // TODO
+        if (isEndTurnAnimating || combatAnimator.isPlaying) {
+            return
+        }
+        playEndTurnAnimation()
     }
 
     override fun onResume() {
@@ -201,14 +229,12 @@ class GameScreen(
         val unit = selectedUnit?.takeIf { it.isAlive }
 
         if (unit != null) {
-            // TODO
-//            bottomBar.showUnit(
-//                unit.toDetailedView(), bottomBarModel.actionsFor(unit.toDetailedView())
-//            )
+            bottomBar.showUnit(
+                unit, bottomBarModel.actionsFor(unit)
+            )
         } else {
-            // TODO
             selectedUnit = null
-//            bottomBar.clearUnit()
+            bottomBar.clearUnit()
         }
     }
 
@@ -296,376 +322,278 @@ class GameScreen(
         return liveSprites + phantomSprites
     }
 
-    override fun hide() {
-//        closeCityWindow() // TODO
-        worldRenderer.dispose()
-        super.hide()
+    private fun refreshTurnLabel(turnNumber: Int) {
+        turnLabel.setText("Tura: $turnNumber")
     }
-}
 
-//    /** TODO: Domyślnie oczywiście mapa generowana w silniku i jedynie wykorzystywana w ekranie gry */
-//    private val worldMap: TerrainMap = generatedMap.map
-//    private val worldTiles = worldMap.tiles.toList()
+    private fun playEndTurnAnimation() {
+        endTurnAnimationTime = 0f
+        isEndTurnAnimating = true
+        endTurnButton.isDisabled = true
+    }
+
+    override fun update(delta: Float) {
+        time += delta
+        combatAnimator.update(delta)
+
+        if (!isEndTurnAnimating) {
+            return
+        }
+
+        endTurnAnimationTime += delta
+
+        if (endTurnAnimation.isAnimationFinished(endTurnAnimationTime)) {
+            isEndTurnAnimating = false
+            endTurnAnimationTime = 0f
+            endTurnDrawable.region = endTurnAnimation.keyFrames.first()
+            endTurnButton.isDisabled = false
+        } else {
+            endTurnDrawable.region = endTurnAnimation.getKeyFrame(
+                endTurnAnimationTime, false
+            )
+        }
+    }
+
+    override fun configureInputProcessors() {
+        // Stage jest rejestrowany w UiScreen jako pierwszy, więc UI przechwytuje kliknięcia przed gestami mapy.
+        inputs.addProcessor(
+            MapInputController(camera) { screenX, screenY ->
+                handleMapTap(screenX, screenY)
+            },
+        )
+    }
+
+    /**
+     * Sprawdza, czy na wskazanym przez gracza polu znajduje się jednostka lub miasto.
+     *
+     * Najpierw przelicza współrzędne ekranu na współrzędne świata gry,
+     * następnie znajduje najbliższy heks i sprawdza obecność jednostki oraz miasta.
+     */
+    private fun handleMapTap(screenX: Int, screenY: Int) {
+        // Aby nie nakładać akcji, ignorujemy wykonywane akcje w trakcie trwania animacji walki.
+        if (combatAnimator.isPlaying) {
+            return
+        }
+
+        // Zamieniamy współrzędne ekranu na współrzędne świata gry.
+        val screenPosition = Vector3(
+            screenX.toFloat(), screenY.toFloat(), 0f
+        )
+
+        val worldPosition = camera.unproject(
+            screenPosition,
+            stage.viewport.screenX.toFloat(),
+            stage.viewport.screenY.toFloat(),
+            stage.viewport.screenWidth.toFloat(),
+            stage.viewport.screenHeight.toFloat()
+        )
+
+        // Zamieniamy pozycję świata na współrzędne heksagonu.
+        val hexCoordinate = worldRenderer.worldToAxial(
+            worldPosition.x, worldPosition.y, HEXAGON_SIZE
+        )
+
+        val worldTile = client.state.world[hexCoordinate]
+
+        val unitOnTile = when (worldTile) {
+            is WorldTileView.Visible -> worldTile.unit
+            else -> null
+        }?.takeIf { it.isAlive }
+
+        val cityOnTile = when (worldTile) {
+            is WorldTileView.Explored -> worldTile.city
+            is WorldTileView.Visible -> worldTile.city
+            else -> null
+        }
+
+        val currentSelected = selectedUnit?.takeIf { it.isAlive }
+
+        if (unitOnTile != null) {
+            // Kliknięcie wrogiej jednostki przy zaznaczonej własnej -> próba ataku.
+            if (currentSelected != null && unitOnTile.civilizationId != currentSelected.civilizationId) {
+                performAttack(currentSelected, unitOnTile)
+                return
+            }
+
+            // Ponowne kliknięcie w zaznaczoną jednostkę odznacza ją (lub otwiera miasto, jeśli na nim stoi).
+            if (unitOnTile == currentSelected) {
+                if (cityOnTile != null && cityOnTile is DetailedCityView) {
+                    openCityWindow(cityOnTile)
+                } else {
+                    selectedUnit = null
+                    refreshHud()
+                }
+                return
+            }
+
+            // Została wybrana inna jednostka, którą zarządza gracz.
+            if (unitOnTile is DetailedUnitView && unitOnTile.isAlive) {
+                selectedUnit = unitOnTile
+                refreshHud()
+                return
+            }
+
+            return
+        }
+
+        if (cityOnTile != null && cityOnTile is DetailedCityView) {
+            openCityWindow(cityOnTile)
+            return
+        }
+
+        if (currentSelected == null) {
+            selectedUnit = null
+            refreshHud()
+            bottomBar.showStatus("Brak jednostki na tym polu (${hexCoordinate.q}, ${hexCoordinate.r})")
+            return
+        }
+
+        when (val result = client.dispatch(MoveUnitCommand(currentSelected.id, hexCoordinate))) {
+            is Result.Success -> refreshHud()
+            is Result.Error -> {
+                game.audio.play(AudioCue.ERROR, GameAudio.DEFAULT_UI_SOUND_VOLUME)
+                bottomBar.showError(result.error.message)
+            }
+        }
+    }
+
+
+    // Reprezentuje dolny pasek HUD z informacjami o zaznaczonej jednostce i jej akcjach.
+    private val bottomBarModel = BottomBarModel()
+    private lateinit var bottomBar: BottomHudBar
+
+    /**
+     * Wysyła do silnika polecenie ataku [attacker] na [target] i przekazuje wynikowe zdarzenia
+     * do [combatAnimator]. Zrzut stanu obu jednostek jest pobierany przed wywołaniem dispatch(),
+     * ponieważ silnik natychmiast aktualizuje HP oraz usuwa zniszczone jednostki.
+     */
+    private fun performAttack(attacker: UnitView, target: UnitView) {
+        // Zapisujemy stan wizualny przed dispatch(), bo silnik natychmiast zmodyfikuje HP lub usunie jednostkę.
+        val snapshots = mapOf(
+            attacker.id to attacker.toCombatSnapshot(HEXAGON_SIZE),
+            target.id to target.toCombatSnapshot(HEXAGON_SIZE),
+        )
+
+        when (val result = client.dispatch(AttackUnitCommand(attacker.id, target.id))) {
+            is Result.Success -> {
+                bottomBar.showStatus(
+                    "${attacker.definition.displayName} atakuje ${target.definition.displayName}!"
+                )
+                // FIXME: Animator powinien obserwować eventy z clienta (client.updates), a nie wyniki wywołania komend.
+                combatAnimator.play(result.value, snapshots)
+            }
+
+            is Result.Error -> {
+                game.audio.play(AudioCue.ERROR, GameAudio.DEFAULT_UI_SOUND_VOLUME)
+                bottomBar.showError(result.error.message)
+            }
+        }
+    }
+
 //    private var activeCityWindow: CityWindow? = null
-//
-//    /** Lista wszystkich przechodnich współrzędnych mapy (używana do rozmieszczania miast). */
-//    private val passableList: List<Hexagon> = worldTiles.filter { it.definition.passable }
-//        .map { it.position }
-//        .also { check(it.isNotEmpty()) { "Demo mapa nie ma żadnego przechodniego kafelka" } }
-//
-//    // Reprezentuje dolny pasek HUD z informacjami o zaznaczonej jednostce i jej akcjach.
-//    private val bottomBarModel = BottomBarModel()
-//    private lateinit var bottomBar: BottomHudBar
-//
-//    // Etykieta wyświetlająca aktualny numer tury.
-//    private lateinit var turnLabel: Label
-//
-//    // Animacja przycisku kończenia tury.
-//    private lateinit var endTurnAnimation: Animation<TextureRegion>
-//    private lateinit var endTurnButton: ImageButton
-//    private lateinit var endTurnDrawable: TextureRegionDrawable
-//
-//    // Czas odtwarzania animacji.
-//    private var endTurnAnimationTime = 0f
-//
-//    // Informacja, czy animacja jest aktualnie odtwarzana.
-//    private var isEndTurnAnimating = false
-//
-//    private val civilizations: List<Civilization> =
-//        initialCivilizations.onEachIndexed { index, civilization ->
-//            val position = generatedMap.startPositions[index]
-//            val city = City(
-//                civilization = civilization,
-//                name = "Miasto ${index + 1}",
-//                level = game.cityLevelRuleset.initial,
-//                position = position
-//            )
-//            civilization.add(city)
-//        }
-//
-//    private val visibilityCivilization: Civilization = civilizations.first()
-//    private val exploredTiles = mutableSetOf<Hexagon>()
-//
-//    init {
-//        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-//
-//        clients = civilizations.map { civilization ->
-//            LocalClient(playerId = civilization.player.id, engine, scope)
-//        }
-//
-//        clients.forEach { client ->
-//            scope.launch {
-//                client.updates.collect { snapshot ->
-//                    println("client for ${client.playerId}:\t $snapshot")
-//                }
-//            }
-//        }
-//    }
-//
-//    private fun refreshTurnLabel(turnNumber: Int) {
-//        turnLabel.setText("Tura: $turnNumber")
-//    }
-//
-//    private fun playEndTurnAnimation() {
-//        endTurnAnimationTime = 0f
-//        isEndTurnAnimating = true
-//        endTurnButton.isDisabled = true
-//    }
-//
-//    private fun onEndTurnClicked() {
-//        if (isEndTurnAnimating || combatAnimator.isPlaying) return
-//
-//        playEndTurnAnimation()
-//    }
-//
-//
-//    override fun update(delta: Float) {
-//        time += delta
-//        combatAnimator.update(delta)
-//
-//        if (!isEndTurnAnimating) return
-//
-//        endTurnAnimationTime += delta
-//
-//        if (endTurnAnimation.isAnimationFinished(endTurnAnimationTime)) {
-//            isEndTurnAnimating = false
-//            endTurnAnimationTime = 0f
-//            endTurnDrawable.region = endTurnAnimation.keyFrames.first()
-//            endTurnButton.isDisabled = false
-//        } else {
-//            endTurnDrawable.region = endTurnAnimation.getKeyFrame(
-//                endTurnAnimationTime, false
-//            )
-//        }
-//    }
-//
-//    override fun onResize(width: Int, height: Int) {
-//        if (width == 0 || height == 0) return
-//        // Dopasowujemy wysokość widoku kamery świata do proporcji okna, utrzymując stałą szerokość logiczną.
-//        worldCamera.viewportWidth = 40f
-//        worldCamera.viewportHeight =
-//            worldCamera.viewportWidth * stage.viewport.worldHeight / stage.viewport.worldWidth
-//        worldCamera.update()
-//    }
-//
-//    override fun configureInputProcessors() {
-//        // Stage jest rejestrowany w UiScreen jako pierwszy, więc UI przechwytuje kliknięcia przed gestami mapy.
-//        inputs.addProcessor(
-//            MapInputController(worldCamera) { screenX, screenY ->
-//                handleMapTap(screenX, screenY)
-//            })
-//    }
-//
-//    /**
-//     * Sprawdza, czy na wskazanym przez gracza polu znajduje się jednostka lub miasto.
-//     *
-//     * Najpierw przelicza współrzędne ekranu na współrzędne świata gry,
-//     * następnie znajduje najbliższy heks i sprawdza obecność jednostki oraz miasta.
-//     */
-//    private fun handleMapTap(screenX: Int, screenY: Int) {
-//        // Ignorujemy wejście na mapie do zakończenia bieżącej animacji walki, aby nie nakładać akcji.
-//        if (combatAnimator.isPlaying) return
-//
-//        // Zamieniamy współrzędne ekranu na współrzędne świata gry.
-//        val screenPosition = Vector3(
-//            screenX.toFloat(), screenY.toFloat(), 0f
-//        )
-//
-//        val worldPosition = worldCamera.unproject(
-//            screenPosition,
-//            stage.viewport.screenX.toFloat(),
-//            stage.viewport.screenY.toFloat(),
-//            stage.viewport.screenWidth.toFloat(),
-//            stage.viewport.screenHeight.toFloat()
-//        )
-//
-//        // Zamieniamy pozycję świata na współrzędne heksagonu.
-//        val hexCoordinate = worldRenderer.worldToAxial(
-//            worldPosition.x, worldPosition.y, hexSize
-//        )
-//
-//        // Sprawdzamy, czy na wskazanym heksie znajduje się jednostka lub miasto.
-//        val unitOnTile = civilizations.flatMap { it.units }
-//            .firstOrNull { it.isAlive && it.position == hexCoordinate }
-//        val cityOnTile =
-//            civilizations.flatMap { it.cities }.firstOrNull { it.position == hexCoordinate }
-//
-//        val currentSelected = selectedUnit?.takeIf { it.isAlive }
-//
-//        if (unitOnTile != null) {
-//            // Kliknięcie wrogiej jednostki przy zaznaczonej własnej -> próba ataku.
-//            if (currentSelected != null && unitOnTile.civilization.id != currentSelected.civilization.id) {
-//                performAttack(currentSelected, unitOnTile)
-//                return
-//            }
-//
-//            // Ponowne kliknięcie w zaznaczoną jednostkę odznacza ją (lub otwiera miasto, jeśli na nim stoi).
-//            if (unitOnTile == currentSelected) {
-//                if (cityOnTile != null) {
-//                    openCityWindow(cityOnTile)
-//                } else {
-//                    selectedUnit = null
-//                    refreshHud()
-//                }
-//                return
-//            }
-//
-//            selectedUnit = unitOnTile
-//            refreshHud()
-//            return
-//        }
-//
-//        if (cityOnTile != null) {
-//            openCityWindow(cityOnTile)
-//            return
-//        }
-//
-//        if (currentSelected == null) {
-//            selectedUnit = null
-//            refreshHud()
-//            bottomBar.showStatus("Brak jednostki na tym polu (${hexCoordinate.q}, ${hexCoordinate.r})")
-//            return
-//        }
-//
-//        val client = clientFor(currentSelected.civilization.player.id)
-//        if (client == null) {
-//            bottomBar.showError("Nie znaleziono klienta dla jednostki")
-//            return
-//        }
-//
-//        when (val result = client.dispatch(MoveUnitCommand(currentSelected.id, hexCoordinate))) {
-//            is Result.Success -> refreshHud()
-//            is Result.Error -> {
-//                game.gameAudio.play(AudioCue.ERROR, GameAudio.DEFAULT_UI_SOUND_VOLUME)
-//                bottomBar.showError(result.error.message)
-//            }
-//        }
-//    }
-//
-//    /**
-//     * Wysyła do silnika polecenie ataku [attacker] na [target] i przekazuje wynikowe zdarzenia
-//     * do [combatAnimator]. Zrzut stanu obu jednostek jest pobierany przed wywołaniem dispatch(),
-//     * ponieważ silnik natychmiast aktualizuje HP oraz usuwa zniszczone jednostki.
-//     */
-//    private fun performAttack(attacker: Unit, target: Unit) {
-//        // TODO: MOCK do czasu wprowadzenia tur: klientem jest właściciel aktualnie zaznaczonej jednostki.
-//        val client = clientFor(attacker.civilization.player.id)
-//        if (client == null) {
-//            bottomBar.showError("Nie znaleziono klienta dla atakującej jednostki")
-//            return
-//        }
-//
-//        // Zapisujemy stan wizualny przed dispatch(), bo silnik natychmiast zmodyfikuje HP lub usunie jednostkę.
-//        val snapshots = mapOf(
-//            attacker.id to attacker.toCombatSnapshot(hexSize),
-//            target.id to target.toCombatSnapshot(hexSize),
-//        )
-//
-//        when (val result = client.dispatch(AttackUnitCommand(attacker.id, target.id))) {
-//            is Result.Success -> {
-//                bottomBar.showStatus(
-//                    "${attacker.definition.displayName} atakuje ${target.definition.displayName}!"
-//                )
-//                // FIXME: Animator powinien obserwować zmiany z clienta (client.updates), a nie wyniki wywołania komend.
-//                combatAnimator.play(result.value, snapshots)
-//            }
-//
-//            is Result.Error -> {
-//                game.gameAudio.play(AudioCue.ERROR, GameAudio.DEFAULT_UI_SOUND_VOLUME)
-//                bottomBar.showError(result.error.message)
-//            }
-//        }
-//    }
-//
-//    /** Otwiera modalne okno zarządzania wybranym miastem nad mapą. */
-//    private fun openCityWindow(city: City) {
-//        // TODO: Odwoływanie się do aktualnego klienta w turze.
-//        val client = clientFor(city.civilization.player.id)
-//        if (client == null) {
-//            bottomBar.showError("Nie znaleziono klienta dla miasta")
-//            return
-//        }
-//
-//        closeCityWindow()
+
+    /** Otwiera modalne okno zarządzania wybranym miastem nad mapą. */
+    private fun openCityWindow(city: DetailedCityView) {
+        closeCityWindow()
+        // TODO: bartek537
 //        val window = CityWindow(
 //            skin = skin,
 //            assets = game.assets,
-//            audio = game.gameAudio,
+//            audio = game.audio,
 //            client = client,
 //            model = CityWindowModel(
-//                buildingRuleset = game.buildingRuleset, unitRuleset = game.unitRuleset
+//                // TODO: Zamiast wyliczać takie rzeczy w rendererze, powinniśmy mieć do nich bezpośredni dostęp z widoków.
+//                buildingRuleset = game.buildingRuleset,
+//                unitRuleset = game.unitRuleset,
 //            ),
-//            civilization = city.civilization.toDetailedView(),
-//            city = city.toDetailedView(),
+//            civilization = client.state.civilizations[client.civilizationId],
+//            city = city,
 //            onStateChanged = { refreshHud() },
 //            onClose = { closeCityWindow() },
 //        )
 //        activeCityWindow = window
 //        stage.addActor(window)
-//    }
-//
-//    /** Zamyka aktualnie otwarte okno miasta, jeśli istnieje. */
-//    private fun closeCityWindow() {
+    }
+
+    /** Zamyka aktualnie otwarte okno miasta, jeśli istnieje. */
+    private fun closeCityWindow() {
 //        activeCityWindow?.remove()
 //        activeCityWindow = null
-//    }
-//
-//    /** Obsługuje akcję wybraną z dolnego paska dla aktualnie zaznaczonej jednostki. */
-//    private fun handleUnitAction(action: UnitAction) {
-//        if (combatAnimator.isPlaying) return
-//        val unit = selectedUnit?.takeIf { it.isAlive && it in it.civilization.units } ?: return
-//
-//        when (action) {
-//            UnitAction.FoundCity -> performFoundCity(unit)
-//            UnitAction.Fortify -> performFortify(unit)
-//            UnitAction.Disband -> performDisband(unit)
-//        }
-//    }
-//
-//    /**
-//     * Wysyła do silnika polecenie ufortyfikowania zaznaczonej jednostki.
-//     */
-//    private fun performFortify(unit: Unit) {
-//        // TODO: Znowu zmockowane pozyskiwanie klienta
-//        val client = clientFor(unit.civilization.player.id)
-//        if (client == null) {
-//            bottomBar.showError("Nie znaleziono klienta dla jednostki")
-//            return
-//        }
-//
-//        // TODO: Wywołać komendę silnika po jej dodaniu i na Result.Success odświeżyć HUD.
-//        bottomBar.showStatus("[MOCK] Ufortyfikowano jednostkę: ${unit.definition.displayName}")
-//        refreshHud()
-//    }
-//
-//    /**
-//     * Wysyła do silnika polecenie trwałego rozwiązania zaznaczonej jednostki.
-//     */
-//    private fun performDisband(unit: Unit) {
-//        // TODO: Znowu zmockowane pozyskiwanie klienta
-//        val client = clientFor(unit.civilization.player.id)
-//        if (client == null) {
-//            bottomBar.showError("Nie znaleziono klienta dla jednostki")
-//            return
-//        }
-//
-//        // TODO: Wywołać komendę silnika po jej dodaniu,
-//        // a po sukcesie zatrzymać ewentualne pętle audio jednostki (LoopSource.Unit(unit.id)), wyczyścić selectedUnit i odświeżyć HUD.
-//        bottomBar.showStatus("[MOCK] Rozwiązano jednostkę: ${unit.definition.displayName}")
-//        refreshHud()
-//    }
-//
-//    /**
-//     * Wysyła do silnika polecenie założenia miasta przez zaznaczonego osadnika.
-//     * Po sukcesie odtwarza dźwięk, usuwa dekoracje z nowego pola miasta i odświeża HUD.
-//     */
-//    private fun performFoundCity(unit: Unit) {
-//        // TODO: Znowu zmockowane pozyskiwanie klienta
-//        val client = clientFor(unit.civilization.player.id)
-//        if (client == null) {
-//            bottomBar.showError("Nie znaleziono klienta dla jednostki")
-//            return
-//        }
-//
-//        when (val result = client.dispatch(FoundCityCommand(unit.id))) {
-//            is Result.Success -> {
-//                game.gameAudio.play(AudioCue.CITY_FOUNDED, GameAudio.DEFAULT_UI_SOUND_VOLUME)
-//                selectedUnit = null
-//                // Przebudowujemy warstwę dekoracji, żeby usunąć je spod nowo założonego miasta.
-//                decorationSprites = buildDecorations()
-//                refreshHud()
-//                bottomBar.showSuccess("Założono nowe miasto!")
-//            }
-//
-//            is Result.Error -> {
-//                game.gameAudio.play(AudioCue.ERROR, GameAudio.DEFAULT_UI_SOUND_VOLUME)
-//                bottomBar.showError(result.error.message)
-//                refreshHud()
-//            }
-//        }
-//    }
-//
-//    private fun isTileCurrentlyVisible(position: Hexagon): Boolean {
-//        return visibilityCivilization.units.any { unit ->
-//            unit.isAlive && unit.position.distanceTo(position) <= unit.definition.vision
-//        }
-//    }
-//
-//    private fun updateExploredTiles() {
-//        worldTiles.forEach { tile ->
-//            if (isTileCurrentlyVisible(tile.position)) {
-//                exploredTiles.add(tile.position)
-//            }
-//        }
-//    }
-//
-//    private fun tileVisibility(position: Hexagon): TileVisibilityState {
-//        return when {
-//            isTileCurrentlyVisible(position) -> TileVisibilityState.VISIBLE
-//
-//            position in exploredTiles -> TileVisibilityState.EXPLORED
-//
-//            else -> TileVisibilityState.UNEXPLORED
-//        }
-//    }
-//
+    }
+
+    override fun onResize(width: Int, height: Int) {
+        if (width == 0 || height == 0) {
+            return
+        }
+
+        // Dopasowujemy wysokość widoku kamery świata do proporcji okna, utrzymując stałą szerokość logiczną.
+        camera.viewportWidth = 40f
+        camera.viewportHeight =
+            camera.viewportWidth * stage.viewport.worldHeight / stage.viewport.worldWidth
+
+        camera.update()
+    }
+
+
+    /** Obsługuje akcję wybraną z dolnego paska dla aktualnie zaznaczonej jednostki. */
+    private fun handleUnitAction(action: UnitAction) {
+        if (combatAnimator.isPlaying) {
+            return
+        }
+        val unit = selectedUnit ?: return
+
+        when (action) {
+            UnitAction.FoundCity -> performFoundCity(unit)
+            UnitAction.Fortify -> performFortify(unit)
+            UnitAction.Disband -> performDisband(unit)
+        }
+    }
+
+    /**
+     * Wysyła do silnika polecenie ufortyfikowania zaznaczonej jednostki.
+     */
+    private fun performFortify(unit: UnitView) {
+        // TODO: Wywołać komendę silnika po jej dodaniu i na Result.Success odświeżyć HUD.
+        bottomBar.showStatus("[MOCK] Ufortyfikowano jednostkę: ${unit.definition.displayName}")
+        refreshHud()
+    }
+
+    /**
+     * Wysyła do silnika polecenie rozwiązania zaznaczonej jednostki.
+     */
+    private fun performDisband(unit: UnitView) {
+        // TODO: Wywołać komendę silnika po jej dodaniu,
+        //       a po sukcesie zatrzymać ewentualne pętle audio jednostki (LoopSource.Unit(unit.id)), wyczyścić selectedUnit i odświeżyć HUD.
+        bottomBar.showStatus("[MOCK] Rozwiązano jednostkę: ${unit.definition.displayName}")
+        refreshHud()
+    }
+
+    /**
+     * Wysyła do silnika polecenie założenia miasta przez zaznaczonego osadnika.
+     * Po sukcesie odtwarza dźwięk, usuwa dekoracje z nowego pola miasta i odświeża HUD.
+     */
+    private fun performFoundCity(unit: UnitView) {
+        when (val result = client.dispatch(FoundCityCommand(unit.id))) {
+            is Result.Success -> {
+                game.audio.play(AudioCue.CITY_FOUNDED, GameAudio.DEFAULT_UI_SOUND_VOLUME)
+                selectedUnit = null
+                // Przebudowujemy warstwę dekoracji, żeby usunąć je spod nowo założonego miasta.
+                decorationSprites = buildDecorations()
+                refreshHud()
+                bottomBar.showSuccess("Założono nowe miasto!")
+            }
+
+            is Result.Error -> {
+                game.audio.play(AudioCue.ERROR, GameAudio.DEFAULT_UI_SOUND_VOLUME)
+                bottomBar.showError(result.error.message)
+                refreshHud()
+            }
+        }
+    }
+
+    override fun hide() {
+        closeCityWindow()
+        worldRenderer.dispose()
+        super.hide()
+    }
+}
