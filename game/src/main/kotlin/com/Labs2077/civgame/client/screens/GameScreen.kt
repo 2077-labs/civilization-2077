@@ -23,6 +23,7 @@ import com.Labs2077.civgame.client.ui.hud.BottomBarModel
 import com.Labs2077.civgame.client.ui.hud.BottomHudBar
 import com.Labs2077.civgame.client.ui.hud.UnitAction
 import com.Labs2077.civgame.client.units.UnitAnimation
+import com.Labs2077.civgame.client.units.UnitMovementAnimator
 import com.badlogic.gdx.graphics.g2d.Animation
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.math.Vector2
@@ -37,6 +38,7 @@ import com.labs2077.civilization.core.api.Client
 import com.labs2077.civilization.core.api.commands.AttackUnitCommand
 import com.labs2077.civilization.core.api.commands.FoundCityCommand
 import com.labs2077.civilization.core.api.commands.MoveUnitCommand
+import com.labs2077.civilization.core.api.events.UnitMovedEvent
 import com.labs2077.civilization.core.common.Result
 import com.labs2077.civilization.core.models.City
 import com.labs2077.civilization.core.models.Civilization
@@ -56,6 +58,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import com.labs2077.civilization.core.models.HexagonGrid
+import com.labs2077.civilization.core.services.navigation.ProjectedTile
+import com.labs2077.civilization.core.services.navigation.findMovementRange
+import com.labs2077.civilization.core.services.navigation.findPathBetween
 
 /**
  * Ekran rozgrywki wyświetlający siatkę heksagonalną z losowymi skupiskami terenów,
@@ -82,7 +88,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
 
     private val worldCamera = GameCamera(viewportWidth = 40f, viewportHeight = 22.5f)
     private val worldRenderer = WorldRenderer(game.assets)
-
+    private val movementAnimator = UnitMovementAnimator()
     /**
      * Odpowiada za wizualizację walki między jednostkami, w tym animacje ataku i obrażeń, ale też
      * śmierć, co przez naturę komend wykonywanych w silniku gry od razu by całkowicie usunęło jednostkę
@@ -116,7 +122,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
 
     // Jednostka aktualnie zaznaczona przez gracza.
     private var selectedUnit: Unit? = null
-
+    private var hoveredHex: Hexagon? = null
     // Reprezentuje dolny pasek HUD z informacjami o zaznaczonej jednostce i jej akcjach.
     private val bottomBarModel = BottomBarModel()
     private lateinit var bottomBar: BottomHudBar
@@ -194,6 +200,8 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
 
     // Roboczy wektor wielokrotnego użytku, żeby nie alokować co klatkę.
     private val unitWorldPosition = Vector2()
+    private val movementFromPosition = Vector2()
+    private val movementToPosition = Vector2()
 
     init {
         // Ustawiamy kamerę na geometrycznym środku wygenerowanej mapy.
@@ -305,7 +313,29 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
                     health = unit.health, maxHealth = unit.definition.health
                 )
             } else {
-                HexLayout.axialToWorld(unit.position, hexSize, unitWorldPosition)
+                val movementFrame = movementAnimator.frameFor(unit.id)
+
+                if (movementFrame == null) {
+                    HexLayout.axialToWorld(unit.position, hexSize, unitWorldPosition)
+                } else {
+                    HexLayout.axialToWorld(
+                        movementFrame.from,
+                        hexSize,
+                        movementFromPosition
+                    )
+
+                    HexLayout.axialToWorld(
+                        movementFrame.to,
+                        hexSize,
+                        movementToPosition
+                    )
+
+                    unitWorldPosition.set(movementFromPosition).lerp(
+                        movementToPosition,
+                        movementFrame.progress
+                    )
+                }
+
                 UnitSprite(
                     civilizationId = unit.civilization.id,
                     unitTypeId = unit.definition.id,
@@ -404,7 +434,7 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
     override fun update(delta: Float) {
         time += delta
         combatAnimator.update(delta)
-
+        movementAnimator.update(delta)
         if (!isEndTurnAnimating) return
 
         endTurnAnimationTime += delta
@@ -436,9 +466,31 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
     }
 
     override fun configureInputProcessors() {
-        // Stage jest rejestrowany w UiScreen jako pierwszy, więc UI przechwytuje kliknięcia przed gestami mapy.
         inputs.addProcessor(
-            MapInputController(worldCamera) { screenX, screenY ->
+            MapInputController(
+                camera = worldCamera,
+                onHover = { screenX, screenY ->
+                    val screenPosition = Vector3(
+                        screenX.toFloat(),
+                        screenY.toFloat(),
+                        0f
+                    )
+
+                    val worldPosition = worldCamera.unproject(
+                        screenPosition,
+                        stage.viewport.screenX.toFloat(),
+                        stage.viewport.screenY.toFloat(),
+                        stage.viewport.screenWidth.toFloat(),
+                        stage.viewport.screenHeight.toFloat()
+                    )
+
+                    hoveredHex = worldRenderer.worldToAxial(
+                        worldPosition.x,
+                        worldPosition.y,
+                        hexSize
+                    )
+                }
+            ) { screenX, screenY ->
                 handleMapTap(screenX, screenY)
             })
     }
@@ -521,7 +573,12 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         }
 
         when (val result = client.dispatch(MoveUnitCommand(currentSelected.id, hexCoordinate))) {
-            is Result.Success -> refreshHud()
+            is Result.Success -> {
+                val movementEvents = result.value.filterIsInstance<UnitMovedEvent>()
+                movementAnimator.start(currentSelected.id, movementEvents)
+                refreshHud()
+            }
+
             is Result.Error -> {
                 game.gameAudio.play(AudioCue.ERROR, GameAudio.DEFAULT_UI_SOUND_VOLUME)
                 bottomBar.showError(result.error.message)
@@ -703,6 +760,57 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
         }
     }
 
+    /**
+     * Zwraca wszystkie pola dostępne dla zaznaczonej jednostki.
+     */
+    private fun movementDestinations(): Set<Hexagon> {
+        val unit = selectedUnit ?: return emptySet()
+
+        if (!unit.isAlive || unit.civilization != visibilityCivilization) {
+            return emptySet()
+        }
+
+        val aliveUnits = civilizations
+            .flatMap { it.units }
+            .filter { it.isAlive }
+
+        val projectedMap = HexagonGrid.create(
+            width = worldMap.tiles.width,
+            height = worldMap.tiles.height
+        ) { position ->
+            ProjectedTile(
+                position = position,
+                terrain = worldMap.tiles[position],
+                units = aliveUnits.filter { it.position == position }
+            )
+        }
+
+        return projectedMap.findMovementRange(
+            origin = unit.position,
+            max = unit.movement
+        ).filterTo(mutableSetOf()) { position ->
+            position != unit.position &&
+                    tileVisibility(position) == TileVisibilityState.VISIBLE
+        }
+    }
+    /**
+     * Zwraca trasę A* do pola wskazanego kursorem, jeśli jest ono
+     * dostępne w aktualnym zasięgu ruchu zaznaczonej jednostki.
+     */
+    private fun movementPreviewPath(): List<Hexagon> {
+        val unit = selectedUnit ?: return emptyList()
+        val destination = hoveredHex ?: return emptyList()
+
+        if (!unit.isAlive || unit.civilization != visibilityCivilization) {
+            return emptyList()
+        }
+
+        if (destination !in movementDestinations()) {
+            return emptyList()
+        }
+
+        return gameState.findPathBetween(unit.position, destination).orEmpty()
+    }
     override fun drawBackground(delta: Float) {
         // Aktualizujemy pamięć odkrytych kafelków.
         updateExploredTiles()
@@ -713,6 +821,14 @@ class GameScreen(game: CivGame, initialCivilizations: List<Civilization>) : UiSc
             camera = worldCamera,
             hexSize = hexSize,
             visibilityOf = ::tileVisibility
+        )
+
+        worldRenderer.renderMovementHighlights(
+            destinations = movementDestinations(),
+            hoveredHex = hoveredHex,
+            path = movementPreviewPath(),
+            camera = worldCamera,
+            hexSize = hexSize
         )
 
         // Rysujemy miasta, dekoracje i jednostki.

@@ -1,15 +1,16 @@
 package com.labs2077.civilization.core.services.navigation
 
+import com.labs2077.civilization.core.models.GameState
 import com.labs2077.civilization.core.models.Hexagon
 import com.labs2077.civilization.core.models.HexagonGrid
+import com.labs2077.civilization.core.models.getAllUnits
 import java.util.PriorityQueue
 
 fun HexagonGrid<ProjectedTile>.findPathBetween(
     origin: Hexagon, destination: Hexagon,
 ): List<Hexagon>? {
     class Node(val position: Hexagon, val spent: Int, val previous: Node?) {
-//        val estimated = spent + position.distanceTo(destination)
-        val estimated = spent
+        val estimated = spent + position.distanceTo(destination)
     }
 
     require(origin in this) {
@@ -65,4 +66,30 @@ fun HexagonGrid<ProjectedTile>.findPathBetween(
     return result.map { it.position }
         .toList()
         .asReversed()
+}
+
+fun GameState.findPathBetween(
+    origin: Hexagon,
+    destination: Hexagon
+): List<Hexagon>? {
+
+    val terrainGrid = map.tiles
+
+    val unitsByPosition = getAllUnits().groupBy {
+        it.position
+    }
+
+    val projectedGrid = HexagonGrid.create(
+        terrainGrid.width,
+        terrainGrid.height
+    ) { position ->
+
+        ProjectedTile(
+            position = position,
+            terrain = terrainGrid[position],
+            units = unitsByPosition[position].orEmpty()
+        )
+    }
+
+    return projectedGrid.findPathBetween(origin, destination)
 }
