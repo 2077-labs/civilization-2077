@@ -1,0 +1,42 @@
+flowchart LR
+    MLS[MenuLoadingScreen<br/><small>Ekran ładowania gry</small>]
+
+    MLS --> MMS
+
+    subgraph Menu["Menu główne"]
+        MMS[MainMenuScreen<br/><small>Ekran menu głównego</small>]
+    end
+
+    MMS <--> NGS
+    MMS <--> MSS
+    MMS <--> GLS
+
+    subgraph Create["Tworzenie nowej gry"]
+        NGS[NewGameSettingsScreen<br/><small>Ekran tworzenia nowej gry</small>]
+        MS[MenuScreen<br/><small>Ekran tworzenia nowej gry</small>]
+
+        NGS <--> MS
+    end
+
+    MS --> GS
+
+    subgraph Continue["Kontynuacja gry"]
+        GLS[GameListScreen<br/><small>Ekran z listą rozpoczętych gier</small>]
+    end
+
+    subgraph Settings["Ustawienia"]
+        MSS[MainSettingsScreen<br/><small>Ekran głównych ustawień</small>]
+    end
+
+    subgraph Play["Gra"]
+        GS[GameScreen<br/><small>Ekran gry</small>]
+        IGMS[InGameMenuScreen<br/><small>Menu trwającej gry</small>]
+
+        GS <--> IGMS
+    end
+
+    IGMS -->MMS
+
+    style GLS fill: #665f1e, stroke-dasharray: 5 5
+    style MSS fill: #665f1e, stroke-dasharray: 5 5
+    style IGMS fill: #665f1e, stroke-dasharray: 5 5
