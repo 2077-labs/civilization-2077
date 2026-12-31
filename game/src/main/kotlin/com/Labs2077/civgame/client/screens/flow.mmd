@@ -1,5 +1,5 @@
 flowchart LR
-    MLS[MenuLoadingScreen<br/><small>Ekran ładowania gry</small>]
+    MLS[MainLoadingScreen<br/><small>Ekran ładowania gry</small>]
     MLS --> MMS
 
     subgraph Menu["Menu główne"]
@@ -12,11 +12,11 @@ flowchart LR
 
     subgraph Create["Tworzenie nowej gry"]
         NGS[NewGameSettingsScreen<br/><small>Ekran tworzenia nowej gry</small>]
-        MS[MenuScreen<br/><small>Ekran tworzenia nowej gry</small>]
-        NGS <--> MS
+        NGPS[NewGamePlayersScreen<br/><small>Ekran tworzenia nowej gry</small>]
+        NGS <--> NGPS
     end
 
-    MS --> GS
+    NGPS --> GS
 
     subgraph Continue["Kontynuacja gry"]
         GLS[GameListScreen<br/><small>Ekran z listą rozpoczętych gier</small>]

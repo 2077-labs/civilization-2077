@@ -243,7 +243,7 @@ class GameScreen(
         val game = createGameTable()
         val overlay = createOverlayTable()
 
-        inGameMenu.isVisible = true
+        inGameMenu.isVisible = false
 
         stack.add(game)
         stack.add(overlay)
@@ -277,18 +277,6 @@ class GameScreen(
         overlay.add(menu).top().left().expand().fill()
 
         return overlay
-    }
-
-    private fun onResumeGameClick() {
-        inGameMenu.isVisible = false
-    }
-
-    private fun onSaveGameClick() {
-        // TODO
-    }
-
-    private fun onExitGameClick() {
-        // TODO
     }
 
     /** Buduje górny pasek narzędziowy Scene2D nad obszarem renderowanej mapy. */
@@ -345,6 +333,23 @@ class GameScreen(
         this.endTurnDrawable = drawable
 
         return button
+    }
+
+    private fun onResumeGameClick() {
+        inGameMenu.isVisible = false
+    }
+
+    private fun onSaveGameClick() {
+        performSaveGame()
+    }
+
+    private fun onExitGameClick() {
+        performSaveGame()
+        navigateBackToMenu()
+    }
+
+    private fun navigateBackToMenu() {
+        switchTo(MainMenuScreen(game))
     }
 
     override fun update(delta: Float) {
@@ -488,6 +493,10 @@ class GameScreen(
                 bottomBar.showError(result.error.message)
             }
         }
+    }
+
+    private fun performSaveGame() {
+        // TODO
     }
 
     /**

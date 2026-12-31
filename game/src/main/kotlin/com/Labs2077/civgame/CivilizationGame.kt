@@ -2,7 +2,7 @@ package com.Labs2077.civgame
 
 import com.Labs2077.civgame.client.assets.GameAssets
 import com.Labs2077.civgame.client.assets.audio.GameAudio
-import com.Labs2077.civgame.client.screens.MenuLoadingScreen
+import com.Labs2077.civgame.client.screens.MainLoadingScreen
 import com.badlogic.gdx.Game
 import com.badlogic.gdx.Gdx
 import ktx.async.KtxAsync
@@ -23,7 +23,7 @@ class CivilizationGame : Game() {
 
         assets.queueBase() // Załadowanie wspólnych zasobów.
 
-        setScreen(MenuLoadingScreen(this))
+        setScreen(MainLoadingScreen(this))
     }
 
     override fun resume() {

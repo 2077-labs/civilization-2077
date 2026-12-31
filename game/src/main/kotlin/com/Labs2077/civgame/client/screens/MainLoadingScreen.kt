@@ -7,7 +7,7 @@ import com.badlogic.gdx.utils.ScreenUtils
 import com.badlogic.gdx.utils.viewport.FitViewport
 
 /** Ekran ładowania: co klatkę woła assets.updateLoading(), a gdy skończy, przechodzi do menu. */
-class MenuLoadingScreen(private val game: CivilizationGame) : ScreenAdapter() {
+class MainLoadingScreen(private val game: CivilizationGame) : ScreenAdapter() {
 
     private lateinit var shapes: ShapeRenderer
 
@@ -26,19 +26,19 @@ class MenuLoadingScreen(private val game: CivilizationGame) : ScreenAdapter() {
             return
         }
 
-        drawMenuLoadingScreen()
-    }
-
-    private fun openMainMenuScreen() {
-        game.screen = MainMenuScreen(game) // TODO:
-    }
-
-    private fun drawMenuLoadingScreen() {
         ScreenUtils.clear(0.07f, 0.08f, 0.12f, 1f)
 
         shapes.projectionMatrix = viewport.camera.combined
         viewport.apply()
 
+        drawMenuLoadingScreen()
+    }
+
+    private fun openMainMenuScreen() {
+        game.screen = MainMenuScreen(game)
+    }
+
+    private fun drawMenuLoadingScreen() {
         drawLoadingBar(game.assets.progress)
     }
 
