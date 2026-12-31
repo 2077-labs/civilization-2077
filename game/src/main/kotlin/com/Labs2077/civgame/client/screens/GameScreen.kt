@@ -21,6 +21,7 @@ import com.Labs2077.civgame.client.ui.city.CityWindow
 import com.Labs2077.civgame.client.ui.city.CityWindowModel
 import com.Labs2077.civgame.client.ui.hud.BottomBarModel
 import com.Labs2077.civgame.client.ui.hud.BottomHudBar
+import com.Labs2077.civgame.client.ui.hud.InGameMenu
 import com.Labs2077.civgame.client.ui.hud.UnitAction
 import com.Labs2077.civgame.client.units.UnitAnimation
 import com.badlogic.gdx.graphics.g2d.Animation
@@ -28,6 +29,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.scenes.scene2d.ui.ImageButton
 import com.badlogic.gdx.scenes.scene2d.ui.Label
+import com.badlogic.gdx.scenes.scene2d.ui.Stack
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
@@ -104,6 +106,8 @@ class GameScreen(
 
     /** Jednostka aktualnie zaznaczona przez gracza. */
     private var selectedUnit: DetailedUnitView? = null
+
+    private lateinit var inGameMenu: InGameMenu
 
     // Reprezentuje dolny pasek HUD z informacjami o zaznaczonej jednostce i jej akcjach.
     private val bottomBarModel = BottomBarModel()
@@ -217,8 +221,8 @@ class GameScreen(
         endTurnButton.isDisabled = true
     }
 
-    private fun openMenuScreen() {
-        switchTo(MenuScreen(game))
+    private fun openInGameMenu() {
+        inGameMenu.isVisible = true
     }
 
     private fun onEndTurnClicked() {
@@ -233,13 +237,58 @@ class GameScreen(
             id = "endturn", duration = 1f, mode = Animation.PlayMode.NORMAL,
         )
 
+        val stack = Stack()
+        root.add(stack).expand().fill()
+
+        val game = createGameTable()
+        val overlay = createOverlayTable()
+
+        inGameMenu.isVisible = true
+
+        stack.add(game)
+        stack.add(overlay)
+    }
+
+    private fun createGameTable(): Table {
+        val game = Table()
+
         val topBarPanel = createTopBarPanel()
         val bottomBarPanel = createBottomBarPanel()
 
-        root.add(topBarPanel).left().top().pad(24f, 24f, 0f, 24f).row()
+        game.add(topBarPanel).left().top().pad(24f, 24f, 0f, 24f).row()
         // Środkowa część pozostaje pusta — pod spodem renderowana jest mapa.
-        root.add().expand().fill().row()
-        root.add(bottomBarPanel).growX().bottom()
+        game.add().expand().fill().row()
+        game.add(bottomBarPanel).growX().bottom()
+
+        return game
+    }
+
+    private fun createOverlayTable(): Table {
+        val overlay = Table()
+
+        val menu = InGameMenu(
+            skin = skin,
+            onResumeGameClick = ::onResumeGameClick,
+            onSaveGameClick = ::onSaveGameClick,
+            onExitGameClick = ::onExitGameClick,
+        )
+        this.inGameMenu = menu
+
+        overlay.add(menu).top().left().expand().fill()
+
+        return overlay
+    }
+
+    private fun onResumeGameClick() {
+        inGameMenu.isVisible = false
+    }
+
+    private fun onSaveGameClick() {
+        // TODO
+    }
+
+    private fun onExitGameClick() {
+        // TODO
     }
 
     /** Buduje górny pasek narzędziowy Scene2D nad obszarem renderowanej mapy. */
@@ -276,7 +325,7 @@ class GameScreen(
     private fun createMenuButton(): TextButton {
         return TextButton("Menu", skin).apply {
             pad(10f, 30f, 10f, 30f)
-            onClick { openMenuScreen() }
+            onClick { openInGameMenu() }
         }
     }
 
